@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+*.local.json
+runs/
+evidence/
+*.log
+*.stdout
+*.stderr
+.DS_Store
+.coverage
+docs/review-resume.md

@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "profile": {"name": "lfortran", "repository": "lfortran/lfortran", "execution": "trusted-host", "compiler_root": "${LFORTRAN_ROOT}"},
+  "models": {"codex": "gpt-6.1-sol", "agy": "gemini-3.8-flash-high"},
+  "agents": {"codex_command": ["C:/replace-with-native-cli/codex.exe"], "agy_command": ["C:/replace-with-native-cli/agy.exe"]},
+  "limits": {"codex_calls": 2, "agy_calls": 2, "jobs": 4, "memory_mb": 4096},
+  "tasks": [{"name": "datetime-fortran", "path": "${PACKAGE_ROOT}/datetime-fortran"}]
+}

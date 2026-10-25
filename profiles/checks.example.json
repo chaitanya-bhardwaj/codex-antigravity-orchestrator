@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "profile": {"name": "checks", "repository": "owner/project", "execution": "trusted-host"},
+  "models": {"codex": "gpt-6.1-sol", "agy": "gemini-3.8-flash-high"},
+  "limits": {"codex_calls": 2, "agy_calls": 2},
+  "tasks": [{
+    "name": "python-project",
+    "path": "${PROJECT_ROOT}",
+    "instructions": "Investigate failures of the configured tests. Do not fix files or publish anything.",
+    "checks": [{"name": "unit", "argv": ["{python}", "-m", "unittest", "discover", "-s", "tests", "-v"]}]
+  }]
+}

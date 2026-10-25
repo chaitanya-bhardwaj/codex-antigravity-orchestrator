@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "profile": {"name": "lfortran", "repository": "lfortran/lfortran", "execution": "bubblewrap", "compiler_root": "${LFORTRAN_ROOT}"},
+  "models": {"codex": "gpt-6.1-sol", "agy": "gemini-3.8-flash-high"},
+  "limits": {
+    "codex_calls": 2,
+    "agy_calls": 2,
+    "rounds_per_package": 8,
+    "agent_seconds": 600,
+    "action_seconds": 600,
+    "run_seconds": 7200,
+    "jobs": 4,
+    "memory_mb": 4096
+  },
+  "tasks": [
+    {"name": "datetime-fortran", "path": "${PACKAGE_ROOT}/datetime-fortran"},
+    {"name": "functional-fortran", "path": "${PACKAGE_ROOT}/functional-fortran"}
+  ]
+}

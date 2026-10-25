@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.16)
+project(duet_fixture LANGUAGES Fortran)
+enable_testing()
+add_executable(probe main.f90)
+add_test(NAME correctness COMMAND probe)

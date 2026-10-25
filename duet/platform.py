@@ -1,0 +1,135 @@
+import os
+from pathlib import Path
+import signal
+import sys
+
+
+class FileLock:
+    def __init__(self, path):
+        self.handle = Path(path).open("a+b")
+        try:
+            if os.name == "nt":
+                import msvcrt
+                self.handle.seek(0, 2)
+                if not self.handle.tell():
+                    self.handle.write(b"\0")
+                    self.handle.flush()
+                self.handle.seek(0)
+                msvcrt.locking(self.handle.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(self.handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            self.handle.close()
+            raise
+
+    def close(self):
+        self.handle.close()
+
+
+def install_signals(loop, task):
+    saved = {}
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        saved[sig] = signal.getsignal(sig)
+        if os.name == "nt":
+            signal.signal(sig, lambda signum, frame: loop.call_soon_threadsafe(task.cancel))
+        else:
+            loop.add_signal_handler(sig, task.cancel)
+
+    def restore():
+        for sig, previous in saved.items():
+            if os.name != "nt":
+                loop.remove_signal_handler(sig)
+            signal.signal(sig, previous)
+    return restore
+
+
+def minimal_env(*, authenticated=False):
+    keys = {"PATH", "LANG", "SYSTEMROOT", "SystemRoot", "WINDIR", "COMSPEC", "PATHEXT"}
+    if authenticated:
+        keys |= {"HOME", "USER", "USERNAME", "USERPROFILE", "APPDATA", "LOCALAPPDATA",
+                 "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_RUNTIME_DIR", "CODEX_HOME",
+                 "TEMP", "TMP"}
+    return {key: value for key, value in os.environ.items() if key in keys}
+
+
+def executable_name(name):
+    return name + (".exe" if os.name == "nt" else "")
+
+
+def validate_windows_command(argv):
+    if os.name == "nt" and Path(argv[0]).suffix.lower() not in {".exe", ".com"}:
+        raise ValueError("Windows requires a native executable, not a .cmd/.bat/.ps1 wrapper; configure its .exe path or a node.exe + entry-script command")
+
+
+class WindowsJob:
+    """Contain a gated worker and its descendants before allowing the real command to start."""
+    def __init__(self, *, memory_mb=None, processes=128):
+        if os.name != "nt":
+            raise RuntimeError("Windows Job Objects require native Windows")
+        import ctypes
+        from ctypes import wintypes
+
+        class Basic(ctypes.Structure):
+            _fields_ = [("PerProcessUserTimeLimit", ctypes.c_int64), ("PerJobUserTimeLimit", ctypes.c_int64),
+                        ("LimitFlags", wintypes.DWORD), ("MinimumWorkingSetSize", ctypes.c_size_t),
+                        ("MaximumWorkingSetSize", ctypes.c_size_t), ("ActiveProcessLimit", wintypes.DWORD),
+                        ("Affinity", ctypes.c_size_t), ("PriorityClass", wintypes.DWORD),
+                        ("SchedulingClass", wintypes.DWORD)]
+
+        class Io(ctypes.Structure):
+            _fields_ = [(name, ctypes.c_uint64) for name in (
+                "ReadOperationCount", "WriteOperationCount", "OtherOperationCount",
+                "ReadTransferCount", "WriteTransferCount", "OtherTransferCount")]
+
+        class Extended(ctypes.Structure):
+            _fields_ = [("BasicLimitInformation", Basic), ("IoInfo", Io),
+                        ("ProcessMemoryLimit", ctypes.c_size_t), ("JobMemoryLimit", ctypes.c_size_t),
+                        ("PeakProcessMemoryUsed", ctypes.c_size_t), ("PeakJobMemoryUsed", ctypes.c_size_t)]
+
+        self.ctypes = ctypes
+        self.kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+        self.kernel.CreateJobObjectW.argtypes = [ctypes.c_void_p, wintypes.LPCWSTR]
+        self.kernel.CreateJobObjectW.restype = wintypes.HANDLE
+        self.kernel.SetInformationJobObject.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
+        self.kernel.SetInformationJobObject.restype = wintypes.BOOL
+        self.kernel.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+        self.kernel.OpenProcess.restype = wintypes.HANDLE
+        self.kernel.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
+        self.kernel.AssignProcessToJobObject.restype = wintypes.BOOL
+        self.kernel.TerminateJobObject.argtypes = [wintypes.HANDLE, wintypes.UINT]
+        self.kernel.TerminateJobObject.restype = wintypes.BOOL
+        self.kernel.CloseHandle.argtypes = [wintypes.HANDLE]
+        self.kernel.CloseHandle.restype = wintypes.BOOL
+        self.handle = self.kernel.CreateJobObjectW(None, None)
+        if not self.handle:
+            raise ctypes.WinError(ctypes.get_last_error())
+        limits = Extended()
+        limits.BasicLimitInformation.LimitFlags = 0x2000 | 0x8  # kill on close, active process cap
+        limits.BasicLimitInformation.ActiveProcessLimit = processes
+        if memory_mb is not None:
+            limits.BasicLimitInformation.LimitFlags |= 0x200
+            limits.JobMemoryLimit = memory_mb * 1024 * 1024
+        if not self.kernel.SetInformationJobObject(self.handle, 9, ctypes.byref(limits), ctypes.sizeof(limits)):
+            error = ctypes.WinError(ctypes.get_last_error())
+            self.close()
+            raise error
+
+    def assign(self, pid):
+        process = self.kernel.OpenProcess(0x100 | 0x1, False, pid)  # SET_QUOTA | TERMINATE
+        if not process:
+            raise self.ctypes.WinError(self.ctypes.get_last_error())
+        try:
+            if not self.kernel.AssignProcessToJobObject(self.handle, process):
+                raise self.ctypes.WinError(self.ctypes.get_last_error())
+        finally:
+            self.kernel.CloseHandle(process)
+
+    def terminate(self):
+        if self.handle and not self.kernel.TerminateJobObject(self.handle, 125):
+            raise self.ctypes.WinError(self.ctypes.get_last_error())
+
+    def close(self):
+        if self.handle:
+            self.kernel.CloseHandle(self.handle)
+            self.handle = None
