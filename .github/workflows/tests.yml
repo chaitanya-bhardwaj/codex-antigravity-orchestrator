@@ -16,5 +16,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
+      - name: Install optional MCP dependency and project
+        run: python -m pip install -e ".[mcp]"
       - name: Offline tests and fake-agent end-to-end runs
         run: python -B -m unittest discover -s tests -v

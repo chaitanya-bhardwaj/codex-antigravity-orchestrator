@@ -1,6 +1,7 @@
 # MCP Tool Contract
 
-Proposed tools for implementation. Local stdio, one user, one instance owner per
+Implemented tools; native Windows SDK and Codex host verified, Linux MCP pending.
+Local stdio, one user, one instance owner per
 private run root. Common results contain schema_version=1 and a structured result
 or error. Tool descriptions clearly identify side effects and investigation-only scope.
 The SDK supplies protocol errors; business failures return stable error codes.
@@ -55,7 +56,7 @@ A new server can inspect retained known run records but never silently relaunch 
 Resuming the investigation remains an explicit legacy CLI workflow in bootstrap;
 MCP resume will require a later specified operation.
 
-## Proposed Launch
+## Launch
 
 `python -m duet.mcp_server --registry <private-registry.json> --run-root <private-dir>`
 

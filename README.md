@@ -10,19 +10,18 @@ permission at every transition. It does not use `criu-agy`.
 The documentation baseline for the general-purpose Duet product is in the
 [documentation hub](docs/README.md). It includes the [PRD](docs/product/prd.md),
 [architecture](docs/design/architecture.md), [roadmap](docs/delivery-roadmap.md)
-and [first MCP specification](specs/002-mcp-bootstrap/spec.md). MCP access and
-project-building are planned features, not available commands in this checkout.
-The existing investigation CLI is documented below.
+and [first MCP specification](specs/002-mcp-bootstrap/spec.md). Local MCP access is
+implemented for registered investigations. Follow the [MCP setup guide](docs/guides/mcp-usage.md)
+to try the offline demo. Project-building and embedded planning remain future work.
+The existing investigation CLI is also available and is documented below.
 
 The Linux prototype has passed offline tests, two supervised CLI handoff trials, real Pixi
 compiler smoke checks, and a datetime-fortran package build/test with both compilers. That is
 not a production reliability claim or evidence of overnight discovery performance.
 
-Native Windows import validation on Python 3.14 ran 33 offline tests: 31 passed,
-one newline assertion failed and one POSIX-specific test skipped. This is partial
-validation, not complete Windows compatibility. See the [audit](docs/prototype-audit.md)
-and [handoff prompt](docs/windows-handoff.md). No WSL is required or intended.
-The declared native Windows/Linux CI matrix still needs its own verified results.
+Native Windows MCP and legacy verification, including the Codex host smoke check,
+is recorded in [validation](docs/validation.md). Linux MCP and the updated GitHub
+Actions matrix still need verified results. No WSL is required or intended.
 
 ## Shared Core, Project Profiles
 
@@ -40,7 +39,9 @@ reviewed built-in profile only if its evidence rules genuinely differ.
 ## Prerequisites
 
 Python 3.11+, Git for Git checkouts, and separately authenticated native Codex and Antigravity
-CLIs. No Python packages or API keys are required. Existing CLI authentication is reused by
+CLIs for live investigations. The original CLI needs no third-party Python packages;
+MCP access needs the optional MCP extra. The offline demo needs no agent accounts.
+Existing CLI authentication is reused by
 the CLI processes only. No login files or credentials belong in this repository.
 
 The LFortran profile also needs an existing Pixi LLVM 11 build and its reference compiler.

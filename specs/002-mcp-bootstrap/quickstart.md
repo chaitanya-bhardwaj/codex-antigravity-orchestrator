@@ -1,17 +1,13 @@
 # MCP Bootstrap Validation Guide
 
-Proposed guide. The server module, fixture registry and MCP tests do not exist yet.
-Do not treat the launch below as available until implementation passes its checks.
+The server and offline demo are implemented. Native Windows SDK and Codex host
+results are recorded in [validation](../../docs/validation.md). Linux MCP verification
+is still required. See the [setup guide](../../docs/guides/mcp-usage.md) first.
 
-## Prerequisites
+## Automated Checks
 
-Native Python 3.11+, Git for tracked fixtures, optional MCP dependency and a disposable
-private run directory. Deterministic fake-agent examples require no model accounts.
-A real Codex client connection is a separate host smoke check after SDK tests.
-
-## Proposed Automated Commands
-
-From repository root after implementation:
+From the repository root, after installing the optional MCP extra, use the same
+Python environment for these commands:
 
 ```text
 python -B -m unittest discover -s tests -p test_mcp_control.py -v
@@ -19,43 +15,43 @@ python -B -m unittest discover -s tests -p test_mcp_stdio.py -v
 python -B -m unittest discover -s tests -v
 ```
 
-Use the SDK client to spawn the proposed stdio launch, list tools and run the journey.
-Assertions must inspect protocol framing and actual child effects, not only manager mocks.
+The stdio tests use the real official SDK client and simulated subprocesses. They
+skip explicitly when the optional SDK is absent; that skip is not MCP verification.
 
-## Journey
+For the separate installed-Codex host check:
 
-1. Start the server with a fixture registry outside source input and an empty run root.
-2. List investigations. Verify the demo is labelled simulated.
-3. Prepare demo. Verify summary shows scope, checks, fake-agent identity and limits;
-   no fake or real agent process has started yet.
-4. Show the summary and obtain explicit confirmation, then start with a stable operation ID.
-5. While the delayed fixture runs, inspect status on the same client connection.
-6. Replay start with the same operation. Verify the same run ID and unchanged launch count.
-7. Start a different operation. Verify busy and no extra subprocess/model call.
-8. Read report before it exists, then after completion. Verify pending/final states and
-   retained blocked outcomes. Read multiple chunks and reconstruct non-ASCII text.
-9. Cancel a second fixture with delayed descendants. Verify requested then terminal
-   cancellation and no descendant marker after the cleanup boundary.
-10. Disconnect the client during another run. Verify shutdown cleanup. Reopen a server
-    and inspect retained records; verify no old operation auto-relaunches.
+```text
+python -B tests/codex_mcp_smoke.py
+```
 
-## Required Negative Cases
+This needs the native Codex executable in PATH. It creates a temporary isolated
+CODEX_HOME and ephemeral host session, discovers all six tools and calls them on
+the generated demo. It never invokes turn/start or a model inference method. Host
+startup can still access Codex's plugin/catalog services; this is not an offline
+network guarantee. It does not alter normal Codex registration or authentication.
 
-Changed configuration/source identity after prepare, unknown IDs, traversal strings,
-oversize reads, malformed manifests, report missing after interruption, two concurrent
-server instances, start response loss, cancel/normal-completion race and EOF during
-starting. Check that coordinator report printing never appears in protocol stdout.
+## Acceptance Evidence
 
-## Host Setup Documentation
+- Discover and prepare without launches, show summary, confirm, start and finish.
+- Concurrent same-operation requests and discarded-response retries launch once.
+- A distinct start while active returns busy.
+- Status/report remain available while a real check subprocess is delayed.
+- Reports preserve blocked and passed task outcomes, byte bounds and immutable pages.
+- Cancel and normal EOF stop descendants before a delayed marker can be written.
+- A cancel/completion race retains the actual completed outcome.
+- Control-request cancellation before persistence consumes nothing; cancellation
+  after persistence still registers exactly one owned run.
+- A second owner is rejected. Corrupt manifests remain unchanged. Recovery marks
+  abandoned executions interrupted without replaying consumed operations.
+- Unknown IDs, traversal, extra arguments, wrong JSON types, changed inputs,
+  oversized/invalid/changing reports and stale versions are rejected.
 
-After a valid server launch is implemented, document Codex's current local stdio
-registration command using the actual installed CLI help and official docs. Avoid
-inventing a runnable install command now. Confirm registered tools appear, run the
-simulated example and remove the test registration if it was temporary.
+## Remaining Release Evidence
 
-## Evidence
+Run the updated native Windows/Linux GitHub Actions matrix. Linux prototype results
+from before MCP implementation do not establish Linux MCP compatibility. Exercise
+the normal desktop chat UI separately if claiming that specific interaction.
 
-Save platform/runtime versions, commands, protocol errors, run IDs and sanitized
-outcomes in private logs. Preserve existing newline failure separately. A configured
-Windows/Linux CI matrix is not proof of native success. Forced host kill remains an
-interruption limitation; do not represent it as graceful cancellation evidence.
+No live Codex or Antigravity calls are part of these checks. Real-agent adapter
+trials require their own authorized scope and budgets. Abrupt host kill remains an
+interruption limitation and must not be counted as graceful cancellation evidence.

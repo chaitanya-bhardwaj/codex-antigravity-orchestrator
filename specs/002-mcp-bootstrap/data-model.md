@@ -12,7 +12,7 @@ All referenced configurations and project commands are trusted operator inputs.
 ## Control Manifest
 
 control.json under the private run root holds schema_version, preparations,
-operations, runs and updated_at. The instance lock grants one process ownership for
+operations and runs. Individual records carry timestamps. The instance lock grants one process ownership for
 that root. The manager mutex guards short read/validate/write transitions. Reuse
 atomic_json for complete snapshots; raw evidence files are not authority records.
 
@@ -27,9 +27,10 @@ An operation ID is bounded to 128 ASCII identifier characters. Reuse with differ
 contents is an operation_conflict. Same-content replay returns the existing run,
 even when another active run means a new operation would be busy.
 
-Run record includes run_id, preparation_id, source alias, lifecycle state, reason,
-relative run directory, timestamps, optional structured core outcome and report
-availability. Run IDs are server-generated opaque identifiers. Paths are constructed
+Run records are keyed by run_id and contain preparation_id, lifecycle state, reason,
+timestamps, an optional structured core outcome and retained snapshot versions.
+The preparation supplies the source alias; the run directory and report availability
+are derived rather than duplicated in the manifest. Run IDs are server-generated opaque identifiers. Paths are constructed
 from these IDs, validated within the run root and never accepted from tool callers.
 
 ## States

@@ -6,7 +6,7 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Verify the proposed official SDK release and Codex compatibility; add minimal project packaging and optional MCP dependency in pyproject.toml without changing legacy CLI availability.
+- [X] T001 Verify the proposed official SDK release and Codex compatibility; add minimal project packaging and optional MCP dependency in pyproject.toml without changing legacy CLI availability.
 - [X] T002 Record exact selected dependency/protocol evidence and update THIRD_PARTY_NOTICES.md for packaged material.
 
 ## Phase 2: Foundation
@@ -25,7 +25,7 @@ one fake-agent run; duplicate operation launches once and another operation gets
 - [X] T008 [US1] Implement confirmed start, replay/conflict validation and a request-cancellation-shielded durable persist/register boundary in duet/mcp_control.py.
 - [X] T009 [US1] Register list/prepare/start tools and lifespan-owned manager in duet/mcp_server.py; keep all stdout protocol-only.
 - [X] T010 [US1] Add deterministic registry/config fixtures under tests/fixtures and start/consent/identity/idempotency tests in tests/test_mcp_control.py.
-- [ ] T011 [US1] Test discovery/preparation/start over real stdio framing in tests/test_mcp_stdio.py, including response loss and overlapping requests.
+- [X] T011 [US1] Test discovery/preparation/start over real stdio framing in tests/test_mcp_stdio.py, including response loss and overlapping requests.
 
 ## Phase 4: US2 Status and Reports
 
@@ -45,15 +45,15 @@ terminal races preserve the actual outcome and restart never auto-replays uncert
 
 - [X] T017 [US3] Implement idempotent cancellation, reason recording and cleanup-before-slot-release in duet/mcp_control.py.
 - [X] T018 [US3] Implement graceful EOF/server shutdown and cleanup deadline handling in duet/mcp_server.py, retaining the active slot while any owned task remains alive.
-- [ ] T019 [US3] Add cancellation before/after persistence/registration, normal completion races, noncooperative cleanup, second-instance ownership and abandoned execution versus unused preparation recovery tests in tests/test_mcp_control.py.
+- [X] T019 [US3] Add cancellation before/after persistence/registration, normal completion races, noncooperative cleanup, second-instance ownership and abandoned execution versus unused preparation recovery tests in tests/test_mcp_control.py.
 - [X] T020 [US3] Test client disconnect and descendant marker cleanup natively in tests/test_mcp_stdio.py; report abrupt-host-kill limits without overstating guarantees.
 
 ## Phase 6: Cross-Cutting Verification and User Documentation
 
 - [ ] T021 Run targeted MCP and full legacy suites on native Windows/Linux using .github/workflows/tests.yml; change CI only for the optional dependency/test invocation needed by this feature.
-- [ ] T022 Perform an authorized Codex host smoke check using the deterministic demo and record versions/results in docs/validation.md without private paths or logs.
-- [ ] T023 Replace proposed-only commands with verified instructions in docs/guides/mcp-usage.md and specs/002-mcp-bootstrap/quickstart.md after runtime checks pass.
-- [ ] T024 Update README.md and docs/README.md capability status, limitations and release evidence, then review all spec success criteria and unresolved failures.
+- [X] T022 Perform an authorized Codex host smoke check using the deterministic demo and record versions/results in docs/validation.md without private paths or logs.
+- [X] T023 Replace proposed-only commands with verified instructions in docs/guides/mcp-usage.md and specs/002-mcp-bootstrap/quickstart.md after runtime checks pass.
+- [X] T024 Update README.md and docs/README.md capability status, limitations and release evidence, then review all spec success criteria and unresolved failures.
 
 ## Dependencies and Parallel Work
 
@@ -73,4 +73,3 @@ FR-005/017/019: T004, T008, T010-T011, T019. FR-006/007/009: T012-T016.
 FR-008/018: T005-T006, T017-T020. FR-010/014: T005-T006, T012, T021.
 FR-011: T003-T004, T014-T015. FR-012/016: T010-T011, T020-T022.
 FR-015: T023-T024. All SC-001..008 require evidence before marking the feature done.
-

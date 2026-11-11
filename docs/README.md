@@ -8,7 +8,7 @@ orchestrator. Codex leads initially; Antigravity builds. Claude Code is planned 
 | Capability | Status |
 | --- | --- |
 | Configured investigation CLI, agent handoffs, evidence and saved progress | Implemented prototype; see known validation limits |
-| MCP start/status/report/cancel wrapper | Specified; not implemented |
+| MCP list/prepare/start/status/report/cancel wrapper | Implemented; native Windows SDK and Codex host verified; Linux MCP verification pending |
 | Embedded project planning and plan approval | Specified; not implemented |
 | Project editing, parallel builders, accepted commits, independent runtime | Planned |
 | Claude Code as lead | Later planned capability |
@@ -19,7 +19,7 @@ orchestrator. Codex leads initially; Antigravity builds. Claude Code is planned 
 - [Current prototype quickstart](guides/prototype-quickstart.md)
 - [How Duet works](guides/concepts.md)
 - [Current limitations and troubleshooting](guides/troubleshooting.md)
-- [Future MCP usage](guides/mcp-usage.md)
+- [MCP setup and usage](guides/mcp-usage.md)
 - [Future project-building workflow](guides/building-projects.md)
 
 ## Product and Engineering

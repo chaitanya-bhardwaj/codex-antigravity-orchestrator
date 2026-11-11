@@ -14,9 +14,10 @@ and disconnect behaviour before implementation. This first slice demonstrates MC
 access to existing capabilities; project building and durable independent worker
 operation remain later milestones. No desktop UI is required.
 
-The 001 planning design remains useful proposed work, but is not the next
-implementation step. Clarify specs/002-mcp-bootstrap/spec.md next. Its document
-number reflects creation order; it implements delivery milestone 000 below.
+Bootstrap 002 is now implemented and verified with native Windows SDK and Codex
+host checks. Linux MCP verification remains a release gate. Planning 001 is the
+next feature after bootstrap verification. Document numbers reflect creation order;
+bootstrap implements delivery milestone 000 below.
 
 ## Dependency Order
 
@@ -44,9 +45,8 @@ specifications can be developed after the common control contract is agreed.
 ### Planning gate
 
 001's three product questions are resolved and its proposed technical design is
-written. The clarified MCP bootstrap 002 now also has design artifacts and 24 draft
-implementation tasks, reviewed for document consistency. It is the next implementation
-target after this documentation baseline is pushed and the design reviewed.
+written. MCP bootstrap 002 has implemented controls and a 24-task progress record.
+See [validation](validation.md) for completed checks and outstanding platform proof.
 Keep architecture choices
 traceable to approved behaviour. Do not invent a requirement to justify a preferred
 library. Later feature specifications must name true predecessors and retained

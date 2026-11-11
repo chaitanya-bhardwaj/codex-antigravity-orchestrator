@@ -67,7 +67,13 @@ class StdioTests(unittest.IsolatedAsyncioTestCase):
                 "list_investigations", "prepare_investigation", "start_investigation",
                 "get_run", "get_report", "cancel_run"})
             self.assertTrue((await self.call(client, "list_investigations"))[0]["demo"])
-            result, arguments = await self.start(client)
+            prep = await self.call(client, "prepare_investigation", investigation_id="demo")
+            arguments = {"preparation_id": prep["preparation_id"], "operation_id": "demo-run",
+                         "confirmed_digest": prep["digest"]}
+            result, competing = await asyncio.gather(
+                self.call(client, "start_investigation", **arguments),
+                self.call(client, "start_investigation", **arguments))
+            self.assertEqual(result["run_id"], competing["run_id"])
             # Discarding the first response must not mean permission to launch again.
             again = await self.call(client, "start_investigation", **arguments)
             self.assertEqual(again["run_id"], result["run_id"])

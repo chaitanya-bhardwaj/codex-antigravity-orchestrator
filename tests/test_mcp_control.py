@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import shutil
 import tempfile
+import threading
 import unittest
 from unittest.mock import patch
 
@@ -169,6 +170,54 @@ class ControlTests(unittest.IsolatedAsyncioTestCase):
         with self.error("preparation_changed"):
             await self.start(prep)
         self.assertFalse(self.manager.data["operations"])
+
+    async def test_control_request_cancel_before_persistence_consumes_nothing(self):
+        prep = await self.prepared()
+        entered, release, finished = threading.Event(), threading.Event(), threading.Event()
+        original = self.manager._inputs
+        def delayed(alias):
+            entered.set()
+            try:
+                if not release.wait(5):
+                    raise RuntimeError("Test synchronization timed out")
+                return original(alias)
+            finally:
+                finished.set()
+        with patch.object(self.manager, "_inputs", side_effect=delayed):
+            request = asyncio.create_task(self.start(prep))
+            try:
+                self.assertTrue(await asyncio.to_thread(entered.wait, 5))
+                request.cancel()
+                with self.assertRaises(asyncio.CancelledError):
+                    await request
+                self.assertFalse(self.manager.data["operations"])
+                self.assertIsNone(self.manager._active)
+            finally:
+                release.set()
+        # Wait for the cancelled to_thread worker before deleting its fixture.
+        self.assertTrue(await asyncio.to_thread(finished.wait, 5))
+
+    async def test_control_request_cancel_after_persistence_registers_exactly_once(self):
+        prep = await self.prepared()
+        release = asyncio.Event()
+        original = self.manager._commit
+        async def runner(*args, **kwargs):
+            await release.wait()
+            kwargs["on_outcome"]({"reason": "catalog_completed", "exit_code": 0})
+            return 0
+        def consumed(value):
+            original(value)
+            if any(record["state"] == "starting" for record in value["runs"].values()):
+                asyncio.current_task().cancel()
+        with patch("duet.mcp_control.run", runner), patch.object(self.manager, "_commit", side_effect=consumed):
+            request = asyncio.create_task(self.start(prep))
+            with self.assertRaises(asyncio.CancelledError):
+                await request
+        run_id = self.manager._active[0]
+        self.assertEqual((await self.start(prep))["run_id"], run_id)
+        release.set()
+        await self.settle()
+        self.assertEqual(len(self.manager.data["runs"]), 1)
 
     async def test_rejects_traversal_unknown_alias_and_run_storage_overlap(self):
         for bad in ("../secret", "C:\\secret", "x" * 129, True):
