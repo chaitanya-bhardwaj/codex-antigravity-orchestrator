@@ -23,3 +23,11 @@ docs/review-resume.md
 .duet-local/
 AGENTS.override.md
 CLAUDE.local.md
+
+# Optional machine-local editor/agent configuration, not shared project dependencies.
+.codex/
+.claude/
+.agents/
+
+# Local Spec Kit development tooling and constitution.
+.specify/

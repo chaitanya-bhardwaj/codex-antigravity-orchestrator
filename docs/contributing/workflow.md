@@ -2,7 +2,8 @@
 
 ## Starting a Session
 
-Read AGENTS.md, the constitution, product-decisions.md and the active feature spec.
+Read AGENTS.md, product-decisions.md and the active feature spec. Consult the local
+Spec Kit constitution when available.
 Check Git status before changes. Continue in the existing orchestrator repository;
 the separate lfortran-issue-finder repository preserves the old code.
 
@@ -14,12 +15,15 @@ permission for development agents to spend, publish or alter unrelated projects.
 
 Use these in the coding chat: `$speckit-specify`, `$speckit-clarify`, `$speckit-plan`,
 `$speckit-tasks`, `$speckit-analyze`, `$speckit-implement`, `$speckit-converge`.
-In Claude Code, use the corresponding slash form. Project skills are checked in;
-local tools/caches and the current-feature pointer are ignored.
+Development skills in `.agents/skills` and all of `.specify`, including templates,
+scripts, installation metadata and the local constitution, stay local and ignored.
+Project specifications, plans and decisions remain versioned as product artifacts.
+Optional `.claude/` and `.codex/` settings also stay local. These developer tools are
+separate from Duet's runtime and its future embedded planner and Claude lead adapter.
 
-Terminal setup for a new contributor can use the official Specify CLI installation
-instructions. Do not execute remote installation scripts without reviewing what
-will run. The existing project scaffolding was generated using Spec Kit 1.4.0.
+The existing local scaffolding was generated using Spec Kit 1.4.0. A fresh clone
+contains the product documents, not an installed development integration. Recreating
+local tooling requires a separate setup; review generated changes before committing.
 The global CLI is a developer tool; Duet's planned embedded workflow will not require
 end users to install Specify separately.
 
@@ -42,7 +46,8 @@ Use separate branches when a change needs isolation or review; routine approved
 work can use main. Do not publish a documentation website without its release scope.
 Future commits/pushes follow session
 instructions and repository rules. Commit at coherent verified milestones, keeping
-related changes together and unrelated work separate. Keep private configurations, prompts, logs, run
+related changes together and unrelated work separate. Batch trivial edits with the next
+substantial implementation commit unless separately requested. Keep private configurations, prompts, logs, run
 state and local executable caches out of Git even if the repository is private.
 
 ## Documentation Changes
@@ -51,3 +56,10 @@ Update docs/README.md navigation, requirement traceability, feature statuses and
 applicable guides together. Check relative links, duplicate IDs, placeholder text,
 command status labels and required third-party notices. Future generated-site checks
 will add rendering/accessibility and versioned publishing validation.
+
+Update architecture/workflow diagrams in the [visual guide](../design/visuals/README.md)
+at major milestones when system behavior changes. Revisit a wireframe before
+implementing its user interaction. Avoid redrawing visuals for routine small changes.
+Remind the user at the final documentation stage to review and polish all visuals
+against implemented behavior. Commit Excalidraw sources and matching SVG exports
+together, distinguish implemented behavior from planned concepts and validate rendering.

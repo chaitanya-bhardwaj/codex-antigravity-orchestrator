@@ -15,13 +15,16 @@ implemented for registered investigations. Follow the [MCP setup guide](docs/gui
 to try the offline demo. Project-building and embedded planning remain future work.
 The existing investigation CLI is also available and is documented below.
 
+See the [visual guide](docs/design/visuals/README.md) for current architecture,
+planned project-building flows and editable Excalidraw interaction wireframes.
+
 The Linux prototype has passed offline tests, two supervised CLI handoff trials, real Pixi
 compiler smoke checks, and a datetime-fortran package build/test with both compilers. That is
 not a production reliability claim or evidence of overnight discovery performance.
 
 Native Windows MCP and legacy verification, including the Codex host smoke check,
-is recorded in [validation](docs/validation.md). Linux MCP and the updated GitHub
-Actions matrix still need verified results. No WSL is required or intended.
+is recorded in [validation](docs/validation.md). The native Windows/Linux GitHub
+Actions matrix also passed on Python 3.11 and 3.13. No WSL is required or intended.
 
 ## Shared Core, Project Profiles
 

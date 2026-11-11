@@ -1,7 +1,7 @@
 # Tasks: MCP Bootstrap
 
 **Input**: spec.md, plan.md, research.md, data-model.md and contracts/mcp-tools.md.
-**Status**: Implementation in progress. Checked tasks have recorded verification.
+**Status**: Bootstrap implementation and verification complete. See docs/validation.md for evidence and limits.
 **Tests**: Required by the MCP specification and constitution for lifecycle/authority changes.
 
 ## Phase 1: Setup
@@ -50,7 +50,7 @@ terminal races preserve the actual outcome and restart never auto-replays uncert
 
 ## Phase 6: Cross-Cutting Verification and User Documentation
 
-- [ ] T021 Run targeted MCP and full legacy suites on native Windows/Linux using .github/workflows/tests.yml; change CI only for the optional dependency/test invocation needed by this feature.
+- [X] T021 Run targeted MCP and full legacy suites on native Windows/Linux using .github/workflows/tests.yml; change CI only for the optional dependency/test invocation needed by this feature.
 - [X] T022 Perform an authorized Codex host smoke check using the deterministic demo and record versions/results in docs/validation.md without private paths or logs.
 - [X] T023 Replace proposed-only commands with verified instructions in docs/guides/mcp-usage.md and specs/002-mcp-bootstrap/quickstart.md after runtime checks pass.
 - [X] T024 Update README.md and docs/README.md capability status, limitations and release evidence, then review all spec success criteria and unresolved failures.

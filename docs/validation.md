@@ -28,10 +28,12 @@ No live Codex or Antigravity inference was used. Private logs stay outside Git.
   changing raw evidence bytes. A Windows virtual-environment subprocess escape
   was repaired by gating with the native underlying interpreter before Job assignment.
 
-The GitHub Actions matrix now installs the optional MCP extra on native Windows
-and Linux, Python 3.11/3.13. Its results and Linux MCP behavior remain pending until
-the updated workflow actually runs. The earlier Linux prototype results below
-precede this feature. They are not Linux MCP evidence. The normal desktop chat UI,
+The GitHub Actions matrix installs the optional MCP extra on native Windows
+and Linux, Python 3.11/3.13. All four jobs passed at implementation commit aa9cdd8:
+[native matrix run](https://github.com/chaitanya-bhardwaj/codex-antigravity-orchestrator/actions/runs/43070609775).
+Each ran 55 tests: 54 passed and one platform-specific test skipped. Linux skipped
+the Windows Job Object test; Windows skipped the POSIX process-group test.
+This establishes the fake-agent MCP journeys on both native targets. The normal desktop chat UI,
 live Windows CLI authentication and Windows compiler setup are still unverified.
 
 ### Bootstrap Success Criteria Review
@@ -44,11 +46,12 @@ live Windows CLI authentication and Windows compiler setup are still unverified.
 | SC-004 descendant cleanup | Native Windows cancel and EOF marker tests passed |
 | SC-005 known scope only | Alias/run traversal, extra fields and strict JSON types rejected |
 | SC-006 honest blocked outcomes | Demo catalog finished while retaining its blocked task |
-| SC-007 native Windows and Linux | Windows passed; Linux MCP and CI matrix pending |
+| SC-007 native Windows and Linux | All four native Windows/Linux Python 3.11/3.13 CI jobs passed |
 | SC-008 no unconfirmed/control-only model calls | Inert preparation checks and zero-live-model fixture/host journeys passed |
 
-Bootstrap implementation is present. Cross-platform release validation remains
-incomplete while SC-007 lacks Linux evidence.
+Bootstrap implementation and its eight success criteria have verification evidence
+within the recorded fixture/host scope. Live-agent behavior and broader production
+reliability are separate claims and are not established by this checkpoint.
 
 ## Historical Prototype Checkpoint
 

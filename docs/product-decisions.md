@@ -76,6 +76,12 @@ This is a goal to measure, not an established performance claim.
   and distinguish current capabilities from unreleased planned behaviour.
 - The docs website is low priority and belongs to the final project stage. Its
   current checkpoint is repository Markdown plus a content/site plan; no site is built.
+- Update architecture/workflow diagrams at major milestones when system behavior
+  changes. Revisit wireframes before implementing the corresponding user interaction;
+  avoid repeated updates for small changes. Remind the user to review and polish all
+  visuals at the final documentation stage. Use Mermaid for system/workflow diagrams
+  and Excalidraw sources with matching SVG previews for wireframes, distinguishing
+  current and planned behavior.
 - Setup uses a step-by-step checklist, clear explanations and a final summary of
   permissions, budgets and selected settings before execution.
 - If a configured alternative lead is available, all-approved mode may switch to

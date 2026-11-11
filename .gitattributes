@@ -1,4 +1,2 @@
-# Preserve generated Spec Kit content hashes across native Windows/Linux checkouts.
-/.agents/skills/** text eol=lf
-/.claude/skills/** text eol=lf
+# Keep the shared project constitution consistent across checkouts.
 /.specify/** text eol=lf

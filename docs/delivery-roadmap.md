@@ -15,7 +15,7 @@ access to existing capabilities; project building and durable independent worker
 operation remain later milestones. No desktop UI is required.
 
 Bootstrap 002 is now implemented and verified with native Windows SDK and Codex
-host checks. Linux MCP verification remains a release gate. Planning 001 is the
+host checks and native Windows/Linux CI. Planning 001 is the
 next feature after bootstrap verification. Document numbers reflect creation order;
 bootstrap implements delivery milestone 000 below.
 
@@ -35,6 +35,10 @@ bootstrap implements delivery milestone 000 below.
 | 009 Distribution and evaluation | Setup diagnostics, sample, install guide, platform evidence, measurements | 001-008 | Fresh-user sample run and reproducible comparisons on supported platforms |
 | Later Claude lead | Alternative adapter, context transfer and mode-dependent fallback | Stable role/approval contracts | Explicit basic-mode approval and authorized all-approved switch preserve run state |
 | Final documentation website | Render/version/search repository guides and publish the reviewed site | Core release behaviour and validated guides | Verified examples, navigation, accessibility, search and authorized publication |
+
+Update diagrams at major system milestones and revisit wireframes before implementing
+their user interactions. Final-stage reminder: ask the user to review and polish the
+visual guide against implemented behavior before documentation release.
 
 This is a dependency graph rather than a demand to finish every numbered milestone
 before exploring later independent design questions. For example, MCP and scheduling

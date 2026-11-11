@@ -1,12 +1,18 @@
 # Duet Contributor Instructions
 
-Read RULES.md, .specify/memory/constitution.md and docs/README.md before work.
+Read RULES.md and docs/README.md before work. Read the local
+.specify/memory/constitution.md when available; Spec Kit development files stay local.
 The accepted feature inventory and unresolved design choices are in docs/product-decisions.md.
 MCP bootstrap spec002 precedes planning spec001 in implementation order.
 
 If .duet-local/preferences.md exists, read it as private local guidance. Never stage,
 quote into shared documents or publish its contents. Keep shared instructions focused
 on repository behaviour and contribution standards.
+
+Update architecture/workflow diagrams at major milestones when system behavior changes.
+Revisit wireframes before implementing the relevant user interaction; avoid routine
+redrawing after small edits. Remind the user to review and polish all visuals at the
+final documentation stage. Existing visuals may lag implementation between milestones.
 
 ## Development Workflow
 
@@ -15,6 +21,8 @@ behaviour unless a reviewed feature explicitly changes it. Codex is the initial 
 lead, Claude Code is planned later, and Antigravity is the builder.
 
 Make commits at coherent verified milestones, grouping related code, tests and docs.
+Batch trivial changes with the next substantial implementation commit unless a
+separate commit is explicitly requested.
 Keep unrelated changes separate. Avoid commits for every small edit and large mixed-purpose
 commits. Publication, live spending and external side effects require session authority.
 

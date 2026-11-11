@@ -1,6 +1,6 @@
 # MCP Tool Contract
 
-Implemented tools; native Windows SDK and Codex host verified, Linux MCP pending.
+Implemented tools; native Windows/Linux SDK CI and Windows Codex host verified.
 Local stdio, one user, one instance owner per
 private run root. Common results contain schema_version=1 and a structured result
 or error. Tool descriptions clearly identify side effects and investigation-only scope.

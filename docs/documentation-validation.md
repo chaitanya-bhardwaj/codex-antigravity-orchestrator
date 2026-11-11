@@ -1,5 +1,9 @@
 # Documentation Baseline Validation
 
+This is the historical pre-implementation documentation checkpoint. Current runtime
+verification is in [validation](validation.md); current diagrams and wireframes are
+in the [visual guide](design/visuals/README.md).
+
 Reviewed 2026-11-11 before the documentation-only commit/push.
 
 ## Document Checks

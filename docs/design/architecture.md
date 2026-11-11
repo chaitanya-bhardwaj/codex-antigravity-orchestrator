@@ -4,6 +4,10 @@ Proposed architecture, 2026-11-11. Current source evidence is documented in
 [the prototype audit](../prototype-audit.md). This page describes delivery boundaries
 and candidate implementation choices, not implemented services.
 
+For the implemented MCP bootstrap, see the
+[current-system diagrams](visuals/current-system.md). The
+[visual guide](visuals/README.md) separately maps the planned product and user flows.
+
 ## Layers
 
 ```mermaid
@@ -79,9 +83,9 @@ checkpoint semantics until an explicit migration specification changes them.
 
 ## Dependency Policy
 
-Keep the existing Python 3.11+ baseline. Propose the official Python MCP SDK for the
-bootstrap rather than implementing protocol framing manually. Pin and verify the
-chosen release against the real client during implementation. Keep SDK dependencies
+Keep the existing Python 3.11+ baseline. Bootstrap uses the official Python MCP SDK
+2.3.0 rather than implementing protocol framing manually; native fixture/client
+verification is recorded in [validation](../validation.md). Keep SDK dependencies
 optional so the investigation CLI remains usable without MCP packages. The planning
 slice proposes standard-library storage and no runtime Specify CLI dependency.
 

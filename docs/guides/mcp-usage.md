@@ -3,7 +3,7 @@
 Duet exposes registered investigations to a local MCP client. This first version
 runs existing checks and agent reviews. Project building, embedded planning,
 parallel builders and a reconnectable service are later milestones. Native Windows
-SDK and Codex host checks passed; Linux MCP verification is pending. See
+SDK and Codex host checks passed; native Windows/Linux CI also passed. See
 [validation](../validation.md) for exact evidence and limitations.
 
 ## Install Once Per Checkout

@@ -1,8 +1,9 @@
 # Third-Party Notices
 
-The Spec Kit development scaffolding in .agents/skills, .claude/skills and .specify
-was generated from GitHub Spec Kit 1.4.0. Its copied instructions, templates and
-helper scripts retain their original attribution and are accompanied by the
+Local Spec Kit development scaffolding was generated from GitHub Spec Kit 1.4.0.
+Generic development skills, templates, scripts and installation metadata are not
+distributed in the repository. The constitution also stays local; versioned project
+specifications were developed using its workflow. Retain the
 [Spec Kit MIT notice](licenses/spec-kit-MIT.txt).
 
 Upstream: https://github.com/github/spec-kit/tree/v1.4.0

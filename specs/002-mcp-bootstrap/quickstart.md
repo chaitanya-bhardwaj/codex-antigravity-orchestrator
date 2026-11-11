@@ -1,8 +1,8 @@
 # MCP Bootstrap Validation Guide
 
 The server and offline demo are implemented. Native Windows SDK and Codex host
-results are recorded in [validation](../../docs/validation.md). Linux MCP verification
-is still required. See the [setup guide](../../docs/guides/mcp-usage.md) first.
+results are recorded in [validation](../../docs/validation.md). Native Windows/Linux CI
+also passed. See the [setup guide](../../docs/guides/mcp-usage.md) first.
 
 ## Automated Checks
 
@@ -48,7 +48,7 @@ network guarantee. It does not alter normal Codex registration or authentication
 
 ## Remaining Release Evidence
 
-Run the updated native Windows/Linux GitHub Actions matrix. Linux prototype results
+The native Windows/Linux GitHub Actions matrix passed. Linux prototype results
 from before MCP implementation do not establish Linux MCP compatibility. Exercise
 the normal desktop chat UI separately if claiming that specific interaction.
 

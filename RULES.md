@@ -1,7 +1,9 @@
 # Project Rules
 
-Read the [ratified constitution](.specify/memory/constitution.md) and
-[documentation hub](docs/README.md) before changing Duet.
+Read the [accepted product decisions](docs/product-decisions.md) and
+[documentation hub](docs/README.md) before changing Duet. Consult the local
+`.specify/memory/constitution.md` when available; it is development guidance and
+is not required to run Duet.
 
 - Product requirements and accepted user decisions govern scope. Technical plans
   remain proposals until reviewed. Surface contradictions explicitly.
