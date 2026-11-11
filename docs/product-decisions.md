@@ -21,6 +21,8 @@ This is a goal to measure, not an established performance claim.
 ## Accepted direction
 
 - One orchestration core owns the durable build and review workflow.
+- After the investigation MCP bootstrap, prioritize a working project-building
+  prototype, then complete expanded MCP access. A standalone application comes later.
 - An MCP server exposes that core to Codex initially, with Claude Code support later.
 - Delivery starts with a thin MCP wrapper over the existing investigation workflow,
   before implementing the project-building planning engine. Document 002 covers this

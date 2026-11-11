@@ -1,102 +1,61 @@
-# Quickstart Validation: Project Intake and Approved Planning
+# Planning Prototype Quickstart
 
-This is a proposed validation guide for the planned implementation. The commands,
-fixture files and test module named below are future deliverables, not runnable
-features in the current checkout. Run these scenarios after implementation.
+Implemented local planning state and CLI. **Live Codex generation is not enabled**;
+its enforceable tool restrictions remain T014. This checkpoint can save, edit and
+approve plans, and demonstrate generation with an explicitly simulated lead.
+It cannot build projects. Expanded MCP planning and an app come later.
 
-## Prerequisites
+## Try the Simulated Demo
 
-Python 3.11+, Git, a disposable temporary directory and an installed/source Duet
-checkout. Deterministic scenarios use a simulated lead selected by a test-only
-injected adapter, not a hidden production model fallback. No real model account is
-required for the simulated acceptance journey. Native Windows and Linux both need runs.
+From the repository root, using the environment where Duet is installed:
 
-## Automated Acceptance Entry Points
-
-Planned command from the repository root:
-
-```text
-python -B -m unittest tests.test_planning -v
+```powershell
+.venv\Scripts\python.exe -B -m duet.planning.demo --directory .duet-local\planning-demo
 ```
 
-The implementation must reconcile this target with the repository's existing test
-discovery layout. If tests are not importable as a package, use discovery instead:
+On Linux use `.venv/bin/python`. The directory must be new. This command creates
+only a disposable sample project, private session and handoff. It uses zero real
+model calls and zero builder calls. Approval is automatic only for this generated
+simulated example, not for the user's real project. It does not change an existing
+project. Open `handoff/plan.md` and `handoff/plan.json` under the printed location.
+
+To inspect that saved sample:
+
+```powershell
+.venv\Scripts\python.exe -B -m duet.planning show --session .duet-local\planning-demo\session
+```
+
+## Local Commands
+
+`python -m duet.planning <command> --session <private-directory> --input <request.json>`
+
+`show` needs no input file. See [JSON contract](contracts/planning-cli.md) for the
+implemented fields and bounds. create saves a brief with explicit call limits and
+selected source files. confirm-planning records consent for the displayed scope;
+revise supplies a structured plan; answer resolves a question; approve binds the
+exact displayed plan/settings/context digest. export writes a new handoff directory
+outside project inputs and session storage. None starts a builder.
+
+Changed source can be reread with an explicit revise request containing
+refresh_context=true and the revised plan. Changed plan/settings require new plan
+approval. Changing planning model/effort/allowances also invalidates planning consent.
+configure never refunds used reservations. Calls to generate without a live adapter
+return capability_unavailable before reserving or launching a model call.
+
+## Checks
 
 ```text
 python -B -m unittest discover -s tests -p test_planning.py -v
+python -B -m unittest discover -s tests -v
 ```
 
-Then run the existing full suite and report new failures separately from the
-recorded Windows newline baseline. Test logs belong in ignored private paths.
+Tests use injected deterministic leads and temporary Python CLI/small-web projects.
+They check approval freshness, denied reads, graph validity, immutable/retired IDs,
+shared reservations, concurrent generation, late output, interrupted attempts,
+evidence reconciliation, dirty-source preservation and Git-init boundaries.
+No test grants a general-purpose adapter permission to run real model calls.
 
-## Scenario A: Python CLI Project With Two Confirmations
-
-1. Copy a disposable Python CLI fixture to a temporary project folder. Record the
-   original contents and Git status. Put the session directory outside the project.
-2. Invoke create with a brief to add a filtering option and the python-cli category.
-   Expect draft state, no lead calls and unchanged source files.
-3. Invoke generate before confirm-planning. Expect planning_consent_required and
-   zero model launch/reservation. Show explains which confirmation is missing.
-4. Inspect the setup summary and explicitly confirm its scope and allowance digest.
-5. Generate with the simulated adapter. Expect one reserved lead call and a validated
-   requirements/tasks draft. Original source remains unchanged; zero builder calls.
-6. Answer any required questions and revise a completion criterion. Expect an updated
-   plan revision. Review final effective settings and current source-context status.
-7. Approve the displayed revision/digest. Expect approved-plan status, not a running
-   build. Export contains requirements, task graph, settings and approval evidence.
-8. Replay approve with the same operation ID. Expect the same approval outcome and
-   no extra call, builder or source change.
-
-The request files must follow contracts/planning-cli.md. The test fixture owns their
-exact values so the guide does not duplicate mutable schema examples.
-
-## Scenario B: Small Web App and Source Context
-
-Use a tiny static small-web fixture with a documented run command. Request a new
-page interaction. Verify scoped source inspection, explicit completion checks and
-independent tasks. Modify one selected source file after the plan is generated.
-Approval must report stale_context. Refresh context through an authorized new
-planning/revision operation and require approval of the resulting current plan.
-User modifications must remain intact throughout.
-
-## Scenario C: Stale Clients and Budget Concurrency
-
-Read one state_version into two simulated clients. Client A changes permissions;
-client B submits a new approval operation with the stale version. Expect stale_state,
-not acceptance or silent overwrite. Reopen the session and verify A's change persists.
-
-Give the session one remaining lead call and force two competing generation requests.
-Only one may reserve and launch. The other observes active planning or exhausted
-allowance. Reopening the completed operation cannot spend another call.
-
-## Scenario D: Uncertain Attempt and Late Response
-
-Reserve an attempt, interrupt the disposable process at the launch/result boundary,
-then reopen. The allowance remains consumed. Show identifies uncertainty; generate
-with that operation must not blindly relaunch. If matching validated evidence exists,
-reconcile it without another call. If the plan changed during generation, retain the
-result as stale evidence and do not replace the newer plan.
-
-## Scenario E: Local Git Initialization
-
-Create an empty disposable folder with no enclosing repository. Decline Git setup;
-verify no metadata appears. Explicitly confirm initialization; verify a local repository
-exists, with no remote, staged files, commit or identity configuration introduced.
-Plan an empty-history project successfully without claiming it is ready to build.
-Try a folder inside an existing enclosing repository; ensure no nested metadata is
-created automatically. Existing Git metadata must remain unchanged.
-
-## Evidence to Save
-
-Record platform/Python/Git versions, commands and exit codes, state revisions and
-reservation counts, fixture checksums, sanitized structured responses and final
-Git status. For deterministic tests, assert both authority decisions and absence of
-unapproved effects. Passing snapshots alone are insufficient.
-
-## Optional Real Adapter Check
-
-After separate user authorization, show the exact Codex executable, model, effort,
-restriction configuration, source scope, timeout and one-call allowance. Invoke one
-planning request and validate its structured result and observed capabilities.
-Do not call Antigravity for this feature. This validates a real adapter path, not
-all model behaviour or every supported platform.
+Native test and packaging results are recorded in [validation](../../docs/validation.md).
+001 remains in progress until its real Codex planning adapter and associated
+capability/acceptance proof are finished. No savings or production reliability
+claim follows from the simulated demo.

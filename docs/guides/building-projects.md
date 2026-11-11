@@ -1,7 +1,12 @@
 # Building Projects With Duet
 
-Status: planned full-product workflow. The current implementation only investigates
-configured projects. This guide describes the intended experience.
+Status: full project building is planned. A local planning-state prototype now
+supports saved drafts, permissions, plan edits, exact approvals and handoff exports.
+Try the [explicitly simulated planning demo](../../specs/001-project-planning/quickstart.md).
+Live Codex planning is disabled until its adapter restrictions are verified. No
+builder execution or MCP planning tools are included in this checkpoint.
+
+The sequence below describes the intended full-product experience.
 
 1. Give Duet a brief and project folder. Initial examples are Python CLI tools and
    small web apps, including bounded changes to existing projects.

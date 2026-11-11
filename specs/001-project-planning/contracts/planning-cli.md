@@ -84,3 +84,55 @@ permission preset and all overrides, planning/total call allowances with used co
 automatic local commits, lead-chosen parallelism, merge/push/deployment permissions,
 platform/harness limitations and plan changes. Label future execution capability as
 not yet implemented during this planning-only delivery slice.
+
+## Implemented Prototype Checkpoint
+
+The local CLI/service now supports create, show, configure, confirm-planning, answer,
+revise, approve, explicit Git init and export. Simulated generation is exercised by
+an injected lead in tests and by an explicitly labelled disposable demo. Live
+`generate` fails with capability_unavailable before reserving a call. T014 is open;
+this is not a completed automatic-planning release.
+
+### Exact Prototype JSON Shapes
+
+Creation requires operation_id, brief, project_root, project_kind, selected_files
+and settings. Settings require preset (basic-approvals/all-approved) and call_limits
+with codex/agy integers 0..10000. Optional permissions are allow/ask/deny overrides
+for read/edit/test/install/delete/commit/merge/push/deploy/lead_switch. Optional models
+and efforts have codex/agy strings; existing investigation defaults are preserved.
+No preset raises a budget or grants rights outside the selected project scope.
+
+IDs use 1..128 ASCII letters/digits/underscore/hyphen, beginning with a letter/digit.
+Briefs are nonempty, at most 20000 characters. Select at most 32 unique safe relative
+UTF-8 files, each at most 32768 bytes and at most 128 KiB combined. Credential paths
+are excluded. Source context is partial and labelled accordingly. Permission-denied
+reads are not performed. Snapshot limit is 4 MiB, 1024 operations and 256 attempts.
+
+A plan contains requirements, tasks, questions, assumptions, observed_behavior and
+requested_changes. Each collection is limited to 128 records (text lists to 32).
+Requirements contain id, intent, description, priority (required/optional), verification
+(nonempty text list). Tasks contain id, intent, title, requirement_ids, dependency_ids
+and acceptance_criteria (nonempty list). Questions contain id, text, impact, required
+(boolean). Answers are separate user-supplied records; model replies cannot answer
+on the user's behalf. Intent is immutable for an existing requirement/task ID.
+Removed IDs are retired. Every required requirement must be covered before approval.
+
+Mutation commands use operation_id and expected_state_version. configure carries a
+full settings object; confirm-planning and approve carry confirmed_digest; revise
+carries a full plan plus optional refresh_context boolean; answer carries an answers
+object mapping question IDs to nonempty text. generate carries intent and optional
+retry_of naming an uncertain attempt. confirm-git-init carries confirmed_project_root.
+export takes only destination and is a derived output operation; it never overwrites
+an existing destination. A source-stale export marks approval_current false and
+retains original approval evidence for audit, not current build authority.
+
+Canonical digest version 1 is SHA-256 over UTF-8 JSON containing digest_version=1
+and content, using sorted keys, ensure_ascii=false, allow_nan=false and separators
+comma/colon without spaces. Array order is preserved. Counters/events/timestamps are
+excluded from plan authority. Proposed state fields not yet collected, such as
+measured token totals, are reported unavailable rather than fabricated.
+
+Additional prototype errors are readiness_blocked (including uncovered requirements)
+and deadline_exceeded. Git-init interrupted intent cannot be silently replayed.
+The CLI returns the documented exit-code families. There is no builder or MCP
+planning tool in this feature checkpoint.

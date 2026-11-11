@@ -2,7 +2,7 @@
 
 **Feature Branch**: `main`
 **Created**: 2026-11-11
-**Status**: Clarified, ready for technical planning
+**Status**: Implementation in progress; local CLI/state and simulated planning prototype verified, real Codex adapter pending
 **Input**: Agreed Duet workflow in docs/product-decisions.md and constitution 1.0.1.
 
 ## User Scenarios & Testing *(mandatory)*

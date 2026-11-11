@@ -2,7 +2,7 @@
 
 **Branch**: `main` | **Date**: 2026-11-11 | **Spec**: [spec.md](spec.md)
 **Input**: Clarified specification and constitution 1.0.1.
-**Status**: Proposed technical design for review; implementation has not started.
+**Status**: Local CLI/state and simulated planning prototype implemented; live Codex adapter remains T014.
 
 ## Summary
 
@@ -129,9 +129,9 @@ item against installed help, not assumed from the old adapter invocation.
 | FR-019 | Generation denied before setup consent, separate plan confirmation |
 | FR-021 | Explicit init confirmation, decline, repository-boundary validation, no remote/stage/commit effects |
 
-Run meaningful deterministic tests and the unchanged legacy suite. Preserve and
-report the known CRLF assertion failure until a separate portability decision fixes
-it. Test documentation-only changes do not establish runtime success. A live Codex
+Run meaningful deterministic tests and the unchanged legacy suite. Bootstrap 002
+already corrected the CRLF assertion and established a passing native-platform
+baseline. Test documentation-only changes do not establish runtime success. A live Codex
 round trip, if authorized later, verifies the real adapter separately from fixtures.
 
 ## Complexity Tracking

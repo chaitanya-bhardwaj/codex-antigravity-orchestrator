@@ -126,3 +126,21 @@ Set `LFORTRAN_ROOT` and `PACKAGE_ROOT` first. Real sandbox checks require Linux 
 access, and their run directories must be fresh or have exactly matching saved identities.
 `tests/live_agents.py` makes real model calls and is deliberately not part of offline tests.
 Do not rerun it without a new authorized call budget.
+
+## Planning-State Prototype Checkpoint
+
+Native Windows Python 3.14.0: 83 tests discovered, 82 passed, one POSIX-only skip.
+The 28 new planning tests use injected deterministic leads and temporary projects.
+All legacy and investigation MCP tests remained passing. No real model calls were made.
+
+The prototype supports local draft/settings persistence, consent, plan validation,
+questions/revisions, exact approval, safe explicit Git initialization, attempt
+accounting/recovery and handoff export. The disposable planning demo is explicitly
+simulated. Live Codex planning is disabled before reservation with
+capability_unavailable; spec001 T014 remains unfinished. See the
+[planning verification record](../specs/001-project-planning/analysis.md).
+
+A wheel built with standard pip/setuptools was installed in a fresh environment
+without MCP or Spec Kit. Embedded prompt/license loading succeeded. The optional
+MCP dependency remains optional. The updated feature still needs its own native
+Windows/Linux CI run; prior MCP-only CI is not evidence for planning behavior.

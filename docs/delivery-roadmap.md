@@ -15,9 +15,14 @@ access to existing capabilities; project building and durable independent worker
 operation remain later milestones. No desktop UI is required.
 
 Bootstrap 002 is now implemented and verified with native Windows SDK and Codex
-host checks and native Windows/Linux CI. Planning 001 is the
-next feature after bootstrap verification. Document numbers reflect creation order;
+host checks and native Windows/Linux CI. Planning 001 now has a local CLI/state
+prototype and simulated demo; its real Codex adapter is still pending. Document numbers reflect creation order;
 bootstrap implements delivery milestone 000 below.
+
+Current focus: prove the project-building prototype first, then complete expanded
+MCP access. Any standalone application comes later. The next end-to-end building
+proof must connect an approved task, an isolated builder change and lead review;
+the planning-state checkpoint alone does not demonstrate that loop.
 
 ## Dependency Order
 

@@ -1,0 +1,111 @@
+"""Short, nonblocking transactions over a private planning snapshot."""
+import copy
+import json
+from pathlib import Path
+from contextlib import contextmanager
+
+from ..platform import FileLock
+from ..state import atomic_json
+from .models import PlanningError, content, digest, fields, identifier, integer, plan, settings, string
+
+
+MAX_STATE = 4 * 1024 * 1024
+
+
+def read_json(path, limit=MAX_STATE):
+    with Path(path).open('rb') as stream:
+        raw = stream.read(limit + 1)
+    if len(raw) > limit:
+        raise PlanningError('invalid_input', 'JSON exceeds its size limit')
+    try:
+        return json.loads(raw.decode('utf-8-sig'), parse_constant=lambda x: (_ for _ in ()).throw(ValueError(x)))
+    except (ValueError, UnicodeError) as exc:
+        raise PlanningError('invalid_input', 'Invalid JSON text') from exc
+
+
+def validate(value):
+    try:
+        if not isinstance(value, dict) or value.get('schema_version') != 1 or type(value['schema_version']) is not int:
+            raise PlanningError('unsupported_schema', 'Unsupported planning snapshot schema')
+        fields(value, ('schema_version', 'session_id', 'project_id', 'state_version', 'plan_revision',
+                       'brief', 'project_root', 'project_kind', 'selected_files', 'settings', 'source_context',
+                       'planning_consent', 'plan', 'answers', 'attempts', 'usage', 'retired_ids',
+                       'plan_approval', 'approval_history', 'operations', 'events', 'created_at'))
+        integer(value['state_version'], 0, 1000000)
+        integer(value['plan_revision'], 0, 1000000)
+        for key in ('session_id', 'project_id'):
+            identifier(value[key])
+        string(value['project_root'], 4096)
+        string(value['brief'])
+        string(value['project_kind'], 128)
+        if not isinstance(value['source_context'], dict):
+            raise ValueError('Invalid context')
+        if settings(value['settings']) != value['settings']:
+            raise ValueError('Unresolved settings')
+        if value['plan'] is not None:
+            plan(value['plan'])
+        if not all(isinstance(value[key], dict) for key in ('answers', 'attempts', 'usage', 'operations')):
+            raise ValueError('Invalid snapshot collections')
+        if not all(isinstance(value[key], list) for key in ('selected_files', 'retired_ids', 'approval_history', 'events')):
+            raise ValueError('Invalid snapshot collections')
+        for role in ('codex', 'agy'):
+            integer(value['usage'][role], 0, 10000)
+        if len(value['operations']) > 1024 or len(value['attempts']) > 256:
+            raise ValueError('Session record quota reached')
+        for key, operation in value['operations'].items():
+            identifier(key)
+            fields(operation, ('request_digest', 'response'))
+        for key, attempt in value['attempts'].items():
+            identifier(key)
+            fields(attempt, ('id', 'operation_id', 'request_digest', 'input_digest', 'input_revision',
+                             'status', 'reservation', 'created_at'), ('completed_at', 'reason', 'usage', 'retry_of', 'prompt_identity'))
+            if attempt['id'] != key or attempt['operation_id'] not in value['operations']:
+                raise ValueError('Invalid attempt ownership')
+            if attempt['status'] not in ('reserved', 'running', 'completed', 'completed-stale', 'failed', 'uncertain'):
+                raise ValueError('Invalid attempt status')
+        if value['usage']['codex'] < len(value['attempts']):
+            raise ValueError('Attempt reservations cannot be discarded')
+        approval = value['plan_approval']
+        if approval is not None and (approval['digest'] != digest(content(value)) or approval['plan_revision'] != value['plan_revision']):
+            raise ValueError('Approval does not bind current content')
+    except (KeyError, TypeError, ValueError) as exc:
+        if isinstance(exc, PlanningError) and exc.code == 'unsupported_schema':
+            raise
+        raise PlanningError('invalid_state', 'Malformed planning snapshot; preserve it for inspection') from exc
+    return value
+
+
+class Store:
+    def __init__(self, directory):
+        self.root = Path(directory).resolve()
+        self.path = self.root / 'state.json'
+
+    @contextmanager
+    def transaction(self, *, create=False):
+        if create:
+            self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
+        try:
+            lock = FileLock(self.root / 'session.lock')
+        except OSError as exc:
+            raise PlanningError('session_busy', 'Session lock unavailable') from exc
+        try:
+            if self.path.exists():
+                try:
+                    value = validate(read_json(self.path))
+                except PlanningError as exc:
+                    if exc.code == 'invalid_input':
+                        raise PlanningError('invalid_state', 'Unreadable snapshot; preserve it for inspection') from exc
+                    raise
+            elif create:
+                value = None
+            else:
+                raise PlanningError('invalid_state', 'Planning session does not exist')
+            yield copy.deepcopy(value)
+        finally:
+            lock.close()
+
+    def save(self, value):
+        validate(value)
+        if len(json.dumps(value, ensure_ascii=False).encode()) > MAX_STATE:
+            raise PlanningError('invalid_input', 'Session snapshot exceeds its size limit')
+        atomic_json(self.path, value)

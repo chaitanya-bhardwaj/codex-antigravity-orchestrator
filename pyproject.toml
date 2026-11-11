@@ -15,3 +15,6 @@ mcp = ["mcp==2.3.0"]
 
 [tool.setuptools.packages.find]
 include = ["duet*"]
+
+[tool.setuptools.package-data]
+"duet.planning" = ["prompts/*.md", "prompts/LICENSE"]

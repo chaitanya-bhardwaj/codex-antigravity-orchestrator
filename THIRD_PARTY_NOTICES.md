@@ -9,9 +9,11 @@ specifications were developed using its workflow. Retain the
 Upstream: https://github.com/github/spec-kit/tree/v1.4.0
 Copyright GitHub, Inc.
 
-Duet's planned embedded planning assets must record their upstream source paths,
-exact revision/hashes and modifications and retain the notice when added. No complete
-embedded runtime planner has been implemented in this baseline.
+The embedded planning prompt in duet/planning/prompts adapts selected Spec Kit
+v1.4.0 template guidance. Its provenance.md records source paths, generated-input
+hashes and modifications; the adjacent LICENSE retains the full MIT notice and is
+included in built wheels. This is a local planning-state/simulated-generation
+prototype; the real Codex generation adapter is not yet implemented.
 
 The optional MCP dependency is the official Python MCP SDK version 2.3.0,
 published by the Model Context Protocol project under MIT. Installed distributions

@@ -12,7 +12,9 @@ The documentation baseline for the general-purpose Duet product is in the
 [architecture](docs/design/architecture.md), [roadmap](docs/delivery-roadmap.md)
 and [first MCP specification](specs/002-mcp-bootstrap/spec.md). Local MCP access is
 implemented for registered investigations. Follow the [MCP setup guide](docs/guides/mcp-usage.md)
-to try the offline demo. Project-building and embedded planning remain future work.
+to try the offline demo. A [planning prototype](specs/001-project-planning/quickstart.md)
+also supports saved drafts and exact plan approvals with a simulated demonstration.
+Live planning generation and project building remain unfinished.
 The existing investigation CLI is also available and is documented below.
 
 See the [visual guide](docs/design/visuals/README.md) for current architecture,
