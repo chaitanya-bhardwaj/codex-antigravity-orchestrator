@@ -75,7 +75,10 @@ async def run_process(argv, directory, log, timeout, *, stdin=None, env=None,
         if len(stdin.encode()) > 1_000_000:
             job.close()
             raise ProcessFailure("Windows launch payload exceeds its bound")
-        argv = [sys.executable, "-I", str(Path(__file__).with_name("windows_gate.py"))]
+        # A Windows venv redirector can spawn Python before Job assignment. Gate
+        # the actual interpreter so the requested command starts inside the Job.
+        gate_python = getattr(sys, "_base_executable", None) or sys.executable
+        argv = [gate_python, "-I", str(Path(__file__).with_name("windows_gate.py"))]
 
     def terminate(transport):
         if job is not None:

@@ -101,8 +101,8 @@ class ProcessTests(unittest.IsolatedAsyncioTestCase):
             result = await run_process([sys.executable, "-c", "import sys; print('done'); print('err',file=sys.stderr)"],
                                        tmp, Path(tmp) / "test", 3)
             self.assertEqual(result["exit"], 0)
-            self.assertEqual(result["stdout"], "done\n")
-            self.assertEqual(result["stderr"], "err\n")
+            self.assertEqual(result["stdout"], "done" + os.linesep)
+            self.assertEqual(result["stderr"], "err" + os.linesep)
 
     async def test_failure_returned_not_success(self):
         with tempfile.TemporaryDirectory() as tmp:
