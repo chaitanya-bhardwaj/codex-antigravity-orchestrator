@@ -1,20 +1,20 @@
 # Tasks: MCP Bootstrap
 
 **Input**: spec.md, plan.md, research.md, data-model.md and contracts/mcp-tools.md.
-**Status**: Proposed implementation tasks. All remain unchecked; no runtime work started.
+**Status**: Implementation in progress. Checked tasks have recorded verification.
 **Tests**: Required by the MCP specification and constitution for lifecycle/authority changes.
 
 ## Phase 1: Setup
 
 - [ ] T001 Verify the proposed official SDK release and Codex compatibility; add minimal project packaging and optional MCP dependency in pyproject.toml without changing legacy CLI availability.
-- [ ] T002 Record exact selected dependency/protocol evidence and update THIRD_PARTY_NOTICES.md for packaged material.
+- [X] T002 Record exact selected dependency/protocol evidence and update THIRD_PARTY_NOTICES.md for packaged material.
 
 ## Phase 2: Foundation
 
 - [ ] T003 Define registry, preparation, operation, lifecycle and structured error validation in duet/mcp_control.py using the contract bounds.
 - [ ] T004 Implement exclusive instance locking and atomic control manifest loading/recovery in duet/mcp_control.py, preserving uncertain consumed operations.
-- [ ] T005 Add optional managed signal/output/structured-outcome hooks to duet/coordinator.py while preserving existing run/config CLI defaults and finally cleanup.
-- [ ] T006 Verify legacy invocation/output/evidence behaviour and the managed hooks in tests/test_mcp_control.py; distinguish the known CRLF baseline failure.
+- [X] T005 Add optional managed signal/output/structured-outcome hooks to duet/coordinator.py while preserving existing run/config CLI defaults and finally cleanup.
+- [X] T006 Verify legacy invocation/output/evidence behaviour and the managed hooks in tests/test_mcp_control.py; distinguish the known CRLF baseline failure.
 
 ## Phase 3: US1 Discover, Prepare and Start
 

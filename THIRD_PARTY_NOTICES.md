@@ -12,6 +12,9 @@ Duet's planned embedded planning assets must record their upstream source paths,
 exact revision/hashes and modifications and retain the notice when added. No complete
 embedded runtime planner has been implemented in this baseline.
 
-The proposed official MCP SDK dependency will retain its own package license and
-notices when selected and packaged. This file does not assign a new license to the
+The optional MCP dependency is the official Python MCP SDK version 2.3.0,
+published by the Model Context Protocol project under MIT. Installed distributions
+retain their package license. Source: https://github.com/modelcontextprotocol/python-sdk
+Release metadata: https://pypi.org/pypi/mcp/2.3.0/json
+This file does not assign a new license to the
 user-authored Duet code. Dependencies and future assets need review at release time.

@@ -8,7 +8,9 @@ from .platform import FileLock
 
 
 class StopRun(RuntimeError):
-    pass
+    def __init__(self, message, *, reason="execution_error"):
+        super().__init__(message)
+        self.reason = reason
 
 
 def fingerprint(value):
@@ -101,7 +103,7 @@ class State:
 
     def reserve(self, agent, limit):
         if self.data["calls"][agent] >= limit:
-            raise StopRun(f"{agent} call budget exhausted")
+            raise StopRun(f"{agent} call budget exhausted", reason="budget_exhausted")
         self.data["calls"][agent] += 1
         self.event("call_reserved", agent=agent, number=self.data["calls"][agent])
         return self.data["calls"][agent]

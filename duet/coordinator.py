@@ -41,7 +41,8 @@ class Coordinator:
 
     def guard(self):
         if self.profile.identity(self.config) != self.state.data["identity"]["tools"]:
-            raise StopRun("selected tools changed during run; mixed-identity evidence rejected")
+            raise StopRun("selected tools changed during run; mixed-identity evidence rejected",
+                          reason="identity_changed")
 
     async def execute(self, task, entry, action, suffix="", repeat=False):
         self.guard()
@@ -153,11 +154,16 @@ def report(state, config, profile):
     (state.root / "morning.md").write_text("\n".join(lines), encoding="utf-8")
 
 
-async def run(config, root):
+def run_identity(config):
     profile = get_profile(config)
-    identity = {"version": 2, "config": fingerprint(config), "tools": profile.identity(config),
-                "engine": source_hash(Path(__file__).parent), "platform": sys.platform,
-                "sources": {t["name"]: source_hash(t["path"]) for t in config["tasks"]}}
+    return {"version": 2, "config": fingerprint(config), "tools": profile.identity(config),
+            "engine": source_hash(Path(__file__).parent), "platform": sys.platform,
+            "sources": {t["name"]: source_hash(t["path"]) for t in config["tasks"]}}
+
+
+async def run(config, root, *, manage_signals=True, report_output=print, on_outcome=None):
+    profile = get_profile(config)
+    identity = run_identity(config)
     root = Path(root).resolve()
     for source in profile.lock_paths(config):
         path = Path(source)
@@ -165,7 +171,9 @@ async def run(config, root):
             raise ValueError("run directory must not overlap project or compiler inputs")
     state = State(root, identity)
     locks = []
-    restore_signals = install_signals(asyncio.get_running_loop(), asyncio.current_task())
+    restore_signals = (install_signals(asyncio.get_running_loop(), asyncio.current_task())
+                       if manage_signals else lambda: None)
+    outcome = {"reason": "execution_error", "exit_code": 1}
     try:
         lock_dir = Path(os.environ.get("LOCALAPPDATA", str(Path.home() / ".cache"))) / "duet/locks"
         lock_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -177,9 +185,14 @@ async def run(config, root):
         state.data["stop_reason"] = ""
         async with asyncio.timeout(config["limits"]["run_seconds"]):
             await Coordinator(config, state, profile=profile).run()
+        outcome = {"reason": "catalog_completed", "exit_code": 0}
     except (StopRun, ValueError, OSError, RuntimeError, TimeoutError, asyncio.CancelledError) as exc:
         state.data["stop_reason"] = str(exc) or type(exc).__name__
         state.save()
+        reason = ("cancelled" if isinstance(exc, asyncio.CancelledError) else
+                  "deadline_exceeded" if isinstance(exc, TimeoutError) else
+                  getattr(exc, "reason", "execution_error"))
+        outcome = {"reason": reason, "exit_code": 1}
         return 1
     finally:
         try:
@@ -189,7 +202,10 @@ async def run(config, root):
                 lock.close()
             state.close()
             restore_signals()
-        print(str(root / "morning.md"))
+        if report_output is not None:
+            report_output(str(root / "morning.md"))
+        if on_outcome is not None:
+            on_outcome(outcome)
     return 0
 
 
