@@ -144,3 +144,9 @@ A wheel built with standard pip/setuptools was installed in a fresh environment
 without MCP or Spec Kit. Embedded prompt/license loading succeeded. The optional
 MCP dependency remains optional. The updated feature still needs its own native
 Windows/Linux CI run; prior MCP-only CI is not evidence for planning behavior.
+
+The first planning CI run passed on Linux but rejected equivalent Windows temporary
+path spellings during explicit Git-init confirmation. The check now resolves the
+confirmed absolute path before comparing it to the saved project scope, preserving
+the same-directory boundary. The regression test supplies an equivalent alternative
+spelling; a genuinely different location remains rejected. Native rerun is required.

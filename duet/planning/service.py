@@ -393,7 +393,8 @@ class PlanningService:
 
     def confirm_git_init(self, request):
         def reserve(state):
-            if request['confirmed_project_root'] != state['project_root']:
+            confirmed = Path(string(request['confirmed_project_root'], 4096))
+            if not confirmed.is_absolute() or confirmed.resolve() != Path(state['project_root']):
                 fail('git_init_confirmation_required', 'Confirm the exact displayed project root')
             code, enclosing = git(state['project_root'], 'rev-parse', '--show-toplevel')
             if code == 0:

@@ -275,6 +275,8 @@ class PlanningTests(unittest.IsolatedAsyncioTestCase):
                          self.request(confirmed_project_root='wrong'))
         self.assertFalse((self.project / '.git').exists())
         request = self.request(confirmed_project_root=str(self.project))
+        # Resolve equivalent spellings, including Windows temporary 8.3 aliases.
+        request['confirmed_project_root'] = str(self.project) + os.sep + '.'
         result = self.service.confirm_git_init(request)
         self.assertTrue(result['result']['git_initialized'])
         self.assertEqual(self.service.confirm_git_init(request), result)
