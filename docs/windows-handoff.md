@@ -124,8 +124,8 @@ Finish and deliver:
 
 Do not post, create issues/PRs, commit or push without current user authorization. Show exact
 public text before publication and verify the user's configured human Git identity before
-any authorized commit. Do not add AI attribution or claim the human ran agent-executed tests.
-No em dashes. Keep the user updated while working. End with exact commands, passed/failed/
+any authorized commit. Do not claim the human ran agent-executed tests.
+End with exact commands, passed/failed/
 skipped checks, logs, changes and remaining limitations. Do not claim overnight readiness
 until the native checks and supervised run establish it.
 ```

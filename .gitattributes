@@ -1,0 +1,4 @@
+# Preserve generated Spec Kit content hashes across native Windows/Linux checkouts.
+/.agents/skills/** text eol=lf
+/.claude/skills/** text eol=lf
+/.specify/** text eol=lf

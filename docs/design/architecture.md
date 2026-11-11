@@ -1,0 +1,89 @@
+# Architecture and Lifecycle
+
+Proposed architecture, 2026-11-11. Current source evidence is documented in
+[the prototype audit](../prototype-audit.md). This page describes delivery boundaries
+and candidate implementation choices, not implemented services.
+
+## Layers
+
+```mermaid
+flowchart TD
+    Chat[Codex chat, later Claude Code] --> MCP[Local MCP adapter]
+    CLI[Local command interface] --> Core[Shared control service]
+    MCP --> Core
+    Core --> State[Authoritative private run state]
+    Core --> Lead[Lead planning and review adapter]
+    Core --> Builder[Antigravity execution adapter]
+    Core --> Work[Isolated task worktrees]
+    Work --> Evidence[Checks and integration evidence]
+    Evidence --> Lead
+    State --> Report[Readable progress and handoff]
+```
+
+The bootstrap implements only investigation access. Its adapter owns one managed
+asynchronous coordinator task, which owns its command subprocesses. Full planning, writable worktrees and independent runtime
+are later layers. Interfaces call the same control core rather than owning separate
+copies of workflow state.
+
+## State Ownership
+
+One authoritative owner serializes transitions and reserves call allowances before
+launching work. Store project identity separately from mutable plans, policy versions,
+source revisions and attempts. Clients use revision checks; stale commands cannot
+replace newer state. Evidence and readable documents are referenced artifacts and
+cannot themselves grant approval.
+
+For planning 001, a locked atomic JSON snapshot is proposed. The later parallel
+engine may use the same owner model with different transactional persistence after
+its requirements are specified. Do not add concurrent writers to the current State.
+
+## Bootstrap Lifecycle
+
+Local stdio connection owns server lifetime. One active investigation per storage
+root. A prepare request captures effective configured inputs and produces a reviewable
+summary. Start binds an operation ID to a run and reserves the active slot durably.
+Status/report use saved records. Explicit cancellation requests cooperative shutdown,
+then enforces the documented cleanup deadline. Normal disconnect follows the same
+shutdown path. Abrupt host termination is recorded as uncertain/interrupted on next
+inspection unless a durable terminal result proves otherwise.
+
+## Full Build Lifecycle
+
+Brief -> planning consent -> plan generation/clarification -> plan approval -> ready
+task selection -> isolated implementation -> batch review -> integration verification
+-> accepted local commit -> remaining tasks -> whole-project checks -> handoff.
+
+Permission requests, provider limits, rejected changes and requirement edits branch
+into saved waiting/blocked states. Independent work can proceed only if its assumptions
+remain valid. Chat disconnection eventually affects clients, not the full worker's
+ownership. That independent lifetime is deliberately absent in the bootstrap.
+
+## Trust and Authority
+
+User confirmation binds scope, effective settings, budget and current content. Source
+files, test output and model responses are untrusted inputs. The lead may propose
+work but cannot grant itself more authority. Configured operations must be checked
+at dispatch. Runtime enforcement needs exact supported harness capabilities; a broad
+mode label is not permission to read unrelated folders or exceed selected limits.
+
+## Integration and Recovery
+
+A reviewed diff is bound to its base and candidate revision. If either changes,
+integration must revalidate the review and relevant checks. A task can pass alone
+and fail alongside another task. Accepted commit identity is a recovery boundary,
+not a promise that deployments or other external effects can be undone by Git.
+
+Future undo must preserve user changes. Future resumptions reconcile uncertain
+attempts before another model call or external effect. Retain old investigation
+checkpoint semantics until an explicit migration specification changes them.
+
+## Dependency Policy
+
+Keep the existing Python 3.11+ baseline. Propose the official Python MCP SDK for the
+bootstrap rather than implementing protocol framing manually. Pin and verify the
+chosen release against the real client during implementation. Keep SDK dependencies
+optional so the investigation CLI remains usable without MCP packages. The planning
+slice proposes standard-library storage and no runtime Specify CLI dependency.
+
+See [MCP design](../../specs/002-mcp-bootstrap/plan.md) and
+[planning design](../../specs/001-project-planning/plan.md) for detailed boundaries.

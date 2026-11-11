@@ -1,0 +1,59 @@
+# Duet Documentation
+
+Duet is evolving from a local investigation coordinator into a project-building
+orchestrator. Codex leads initially; Antigravity builds. Claude Code is planned later.
+
+## Read This First
+
+| Capability | Status |
+| --- | --- |
+| Configured investigation CLI, agent handoffs, evidence and saved progress | Implemented prototype; see known validation limits |
+| MCP start/status/report/cancel wrapper | Specified; not implemented |
+| Embedded project planning and plan approval | Specified; not implemented |
+| Project editing, parallel builders, accepted commits, independent runtime | Planned |
+| Claude Code as lead | Later planned capability |
+| Public documentation website | Planned; these Markdown pages are its content source |
+
+## Start Here
+
+- [Current prototype quickstart](guides/prototype-quickstart.md)
+- [How Duet works](guides/concepts.md)
+- [Current limitations and troubleshooting](guides/troubleshooting.md)
+- [Future MCP usage](guides/mcp-usage.md)
+- [Future project-building workflow](guides/building-projects.md)
+
+## Product and Engineering
+
+- [Product requirements](product/prd.md)
+- [Accepted decisions and open questions](product-decisions.md)
+- [Ratified constitution](../.specify/memory/constitution.md)
+- [Architecture and lifecycle](design/architecture.md)
+- [Permissions and user agreements](reference/permissions.md)
+- [Failure and recovery model](design/failure-recovery.md)
+- [Agent interfaces](reference/agent-contracts.md)
+- [Test strategy](test-strategy.md)
+- [Requirements coverage](product/traceability.md)
+- [Delivery roadmap](delivery-roadmap.md)
+- [Architecture decision index](decisions/README.md)
+- [Future runtime RFC outlines](rfcs/README.md)
+
+## Working on Duet
+
+- [Development workflow](contributing/workflow.md)
+- [Documentation website plan](documentation-site.md)
+- [Documentation baseline validation](documentation-validation.md)
+- [Third-party notices](../THIRD_PARTY_NOTICES.md)
+- [Source-grounded prototype audit](prototype-audit.md)
+- [Proposed verification scenarios](verification-scenarios.md)
+- [Original validation record](validation.md)
+- [Windows handoff](windows-handoff.md)
+
+## Feature Documents
+
+Implementation order differs from document numbering. MCP bootstrap 002 comes first.
+
+1. [002 MCP bootstrap specification](../specs/002-mcp-bootstrap/spec.md)
+2. [001 intake/planning specification](../specs/001-project-planning/spec.md)
+
+Feature plans are proposed engineering designs. Only the constitution and explicit
+product decisions are ratified; writing a design does not make it a shipped feature.

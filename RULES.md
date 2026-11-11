@@ -1,0 +1,20 @@
+# Project Rules
+
+Read the [ratified constitution](.specify/memory/constitution.md) and
+[documentation hub](docs/README.md) before changing Duet.
+
+- Product requirements and accepted user decisions govern scope. Technical plans
+  remain proposals until reviewed. Surface contradictions explicitly.
+- Work in this existing orchestrator repository. Preserve the separate LFortran
+  project and the legacy investigation behaviour unless a feature specifies change.
+- MCP bootstrap 002 precedes project planning 001 in implementation order.
+- Reuse existing primitives where correct. Keep authority, evidence and model claims separate.
+- Paid calls, publishing and effects outside the agreed scope need actual session authority.
+- Verify lifecycle/permission changes with meaningful fixture and native-platform tests.
+- Mark future commands/capabilities clearly. Never report documentation as runtime proof.
+- Keep credentials, local configs, run state, logs and executable caches out of Git.
+- Preserve third-party copyright/license notices and record adapted source provenance.
+- Keep personal instructions local; commit related verified changes at coherent milestones.
+
+Detailed runtime policy is in [permissions](docs/reference/permissions.md).
+Agent-development instructions are in [AGENTS.md](AGENTS.md).

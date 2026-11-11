@@ -7,13 +7,22 @@ permission at every transition. It does not use `criu-agy`.
 
 ## Status
 
+The documentation baseline for the general-purpose Duet product is in the
+[documentation hub](docs/README.md). It includes the [PRD](docs/product/prd.md),
+[architecture](docs/design/architecture.md), [roadmap](docs/delivery-roadmap.md)
+and [first MCP specification](specs/002-mcp-bootstrap/spec.md). MCP access and
+project-building are planned features, not available commands in this checkout.
+The existing investigation CLI is documented below.
+
 The Linux prototype has passed offline tests, two supervised CLI handoff trials, real Pixi
 compiler smoke checks, and a datetime-fortran package build/test with both compilers. That is
 not a production reliability claim or evidence of overnight discovery performance.
 
-Native Windows code is implemented but **not yet verified on Windows**. Windows validation is
-the next separate task, described in [the handoff prompt](docs/windows-handoff.md). No WSL is
-required or intended. A native Windows CI matrix is prepared but has not run on GitHub yet.
+Native Windows import validation on Python 3.14 ran 33 offline tests: 31 passed,
+one newline assertion failed and one POSIX-specific test skipped. This is partial
+validation, not complete Windows compatibility. See the [audit](docs/prototype-audit.md)
+and [handoff prompt](docs/windows-handoff.md). No WSL is required or intended.
+The declared native Windows/Linux CI matrix still needs its own verified results.
 
 ## Shared Core, Project Profiles
 

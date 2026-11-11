@@ -1,19 +1,38 @@
-# Local Contract
+# Duet Contributor Instructions
 
-This is a standalone Codex + Antigravity coordinator, not an LFortran patch.
-Never invoke or copy criu-agy. Preserve explicit user-approved models and effort.
-Use process events, never completion-status polling. Safety deadlines are allowed.
-Automatically advance the configured package catalog after pass, duplicate or blocked results.
-Do not ask the user to approve each package transition. Save a consolidated morning report.
-Do not post publicly, push, commit, edit compiler sources or install global dependencies.
-Public drafts require the user's exact-text approval before any later publication.
-No em dashes. Keep claims precise. Never promise discovery, complete bug coverage or merge acceptance.
-Keep authenticated model CLIs separate from networkless package execution. Fail closed if
-isolation is unavailable. Do not represent CLI plan/read-only settings as OS sandbox security.
-Run `python3 -m unittest discover -s tests -v` after edits, saving and inspecting its log.
-Do not start an overnight run as part of setup without explicit authorization.
-Native Windows without WSL is a requirement. Windows code is provisional until tested on an
-actual Windows machine. Do not claim Linux checks prove Windows compatibility.
-Use profiles for separate projects, not permanent divergent branches. Preserve the shared core.
-trusted-host execution is not filesystem/network isolation. Do not silently fall back to it.
-Keep local paths, secrets, logs, runs and reports out of Git, including private repositories.
+Read RULES.md, .specify/memory/constitution.md and docs/README.md before work.
+The accepted feature inventory and unresolved design choices are in docs/product-decisions.md.
+MCP bootstrap spec002 precedes planning spec001 in implementation order.
+
+If .duet-local/preferences.md exists, read it as private local guidance. Never stage,
+quote into shared documents or publish its contents. Keep shared instructions focused
+on repository behaviour and contribution standards.
+
+## Development Workflow
+
+Use the installed Spec Kit workflow for bounded features. Preserve existing investigation
+behaviour unless a reviewed feature explicitly changes it. Codex is the initial runtime
+lead, Claude Code is planned later, and Antigravity is the builder.
+
+Make commits at coherent verified milestones, grouping related code, tests and docs.
+Keep unrelated changes separate. Avoid commits for every small edit and large mixed-purpose
+commits. Publication, live spending and external side effects require session authority.
+
+## Prototype Execution Contract
+
+Never invoke or copy criu-agy. Keep profiles in the shared core rather than permanent
+divergent implementations. Advance the configured investigation catalog after pass,
+duplicate or blocked outcomes and retain its consolidated report. Do not modify
+compiler inputs or publish investigation drafts without applicable authorization.
+Preserve selected models and effort. Use process events for handoffs and deadlines for
+safety. Preserve existing investigation evidence, checkpoints and paid-call protections.
+Do not confuse read-only/plan prompts with OS sandbox enforcement. Fail explicitly when
+required isolation is unavailable and state trusted-host limitations accurately.
+
+Run the relevant checks and existing suite after application changes. Record failures,
+skips and unverified capabilities distinctly. Native Windows/Linux claims require native
+verification. No overnight or live-agent runs without their authorized scope and budgets.
+
+Keep credentials, private paths/configs, agent logs, run state and personal instructions
+out of version control. Preserve required third-party notices. Never claim complete bug
+coverage or project correctness from a passing test suite alone.

@@ -12,3 +12,11 @@ evidence/
 .DS_Store
 .coverage
 docs/review-resume.md
+.spec-kit-cache/
+.spec-kit-tools/
+.spec-kit-bin/
+
+# Private maintainer instructions and local agent overrides.
+.duet-local/
+AGENTS.override.md
+CLAUDE.local.md
