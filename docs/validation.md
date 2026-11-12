@@ -215,3 +215,16 @@ supervisor, parallel scheduler or project-building completion are established by
 these fixture results. Real executor registration remains unavailable. Existing
 investigation and planning regression tests passed. Native CI for this execution
 checkpoint remains pending until its committed revision is tested.
+
+
+Execution matrix run 43194169082 passed all four native Windows/Linux Python
+3.11/3.13 jobs, each with 125 tests and one platform-specific skip:
+https://github.com/chaitanya-bhardwaj/codex-antigravity-orchestrator/actions/runs/43194169082
+
+A final scope review added a common-store guard rejecting sessions moved into
+project inputs (or containing those inputs) after their original creation. The
+regression preserves the copied snapshot and original source and prevents schema
+upgrade there. Final native verification of that guard is tracked separately.
+
+The final scope-guard local Windows suite passed: 126 tests, 125 passed and one
+POSIX-only skip. No live model calls were made.

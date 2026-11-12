@@ -57,7 +57,9 @@ Create .duet-local if needed, then save .duet-local/execution-demo-request.json 
 }
 ```
 
-Run from the repository root so the relative destination resolves there. Do not
+Run from the repository root so the relative destination resolves there. If that
+workspace is synced, replace destination with a fresh absolute path on unsynced
+local storage, such as a new directory under the native temporary directory. Do not
 pass --session or expected_state_version to demo. It creates a fresh sample-project/
 and sibling session/, bootstraps its fixture session at state_version=0, and uses
 actual returned versions thereafter. It must label simulated calls and refuse an

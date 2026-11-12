@@ -107,6 +107,10 @@ class Store:
                 value = None
             else:
                 raise PlanningError('invalid_state', 'Planning session does not exist')
+            if value is not None:
+                project = Path(value['project_root']).resolve()
+                if self.root.is_relative_to(project) or project.is_relative_to(self.root):
+                    raise PlanningError('scope_unavailable', 'Session storage must not overlap project inputs')
             yield copy.deepcopy(value)
         finally:
             lock.close()

@@ -520,3 +520,14 @@ class ExecutionTests(unittest.IsolatedAsyncioTestCase):
         with patch('duet.planning.store.MAX_STATE', written_size - 1):
             self.assert_code('invalid_input', self.planning.store.save, state)
         self.assertEqual(self.planning.store.path.read_bytes(), before)
+
+    async def test_moved_session_cannot_upgrade_inside_target_inputs(self):
+        moved = self.project / 'moved-session'
+        moved.mkdir()
+        original = self.planning.store.path.read_bytes()
+        (moved / 'state.json').write_bytes(original)
+        service = ExecutionService(moved)
+        self.assert_code('scope_unavailable', service.preview, self.request(manifest={}))
+        self.assertEqual((moved / 'state.json').read_bytes(), original)
+        self.assertFalse((moved / 'state.schema1.backup.json').exists())
+        self.assertEqual(self.source.read_bytes(), b"print('hello')\n")

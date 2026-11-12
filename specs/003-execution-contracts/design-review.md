@@ -63,3 +63,9 @@ FR014-016: dependency readiness, exact fixture review and both escalation modes.
 FR017-018: schema/backup/write failures, demo and full existing regression suite.
 SC001-005 have corresponding local fixture proofs; SC006 awaits native CI. None of
 this establishes real builder execution, complete code correctness or token savings.
+
+
+SC006: native matrix 43194169082 passed four jobs with 125 tests each and one
+platform skip per job. Final scope review also rejects moved overlapping sessions
+on every shared Store transaction; its new regression requires the final CI rerun.
+This guard retains the original create-time non-overlap rule across later reloads.
