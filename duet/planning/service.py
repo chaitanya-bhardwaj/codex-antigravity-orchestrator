@@ -95,20 +95,8 @@ class PlanningService:
                 'plan_revision': state['plan_revision'], 'status': status(state), 'result': result}
 
     def _replay(self, state, operation, request_digest):
-        previous = state['operations'].get(operation)
-        if previous is None:
-            return None
-        if previous['request_digest'] != request_digest:
-            fail('operation_conflict', 'Operation ID was already used for a different request')
-        response = previous['response']
-        if response is None:
-            fail('attempt_uncertain', 'Operation is active or interrupted; inspect its saved evidence')
-        if isinstance(response.get('result'), dict) and response['result'].get('git_init_requested'):
-            fail('git_init_uncertain', 'Git initialization was requested; inspect metadata before another operation')
-        if 'error' in response:
-            raise PlanningError(response['error']['code'], response['error']['message'],
-                                current_state_version=response['state_version'])
-        return copy.deepcopy(response)
+        from ..session import replay
+        return replay(state, operation, request_digest)
 
     def _request(self, command, request, required=(), optional=()):
         fields(request, ('operation_id', 'expected_state_version', *required), optional)
@@ -178,18 +166,8 @@ class PlanningService:
             return state
 
     def _usage_summary(self, state, role):
-        records = [attempt.get('usage') for attempt in state['attempts'].values()] if role == 'codex' else []
-        complete = bool(records) and len(records) == state['usage'][role] and all(isinstance(item, dict) for item in records)
-        tokens = None
-        elapsed = None
-        if complete and all(type(item.get(key)) is int and item[key] >= 0 for item in records for key in ('input_tokens', 'output_tokens')):
-            tokens = {key: sum(item[key] for item in records) for key in ('input_tokens', 'output_tokens')}
-            tokens['total_tokens'] = tokens['input_tokens'] + tokens['output_tokens']
-        if complete and all(type(item.get('elapsed_seconds')) in (int, float) and item['elapsed_seconds'] >= 0 for item in records):
-            elapsed = round(sum(item['elapsed_seconds'] for item in records), 3)
-        return {'reserved_calls': state['usage'][role], 'remaining_calls': state['settings']['call_limits'][role] - state['usage'][role],
-                'tokens': tokens, 'elapsed_seconds': elapsed,
-                'call_unit': 'One agent CLI invocation; provider-internal requests are not separate Duet reservations'}
+        from ..session import usage_summary
+        return usage_summary(state, role)
 
     def show(self):
         self.recover()
@@ -305,7 +283,8 @@ class PlanningService:
                     state['source_context'] = context
                     revise(state)
                 attempt_id = uuid.uuid4().hex
-                state['usage']['codex'] += 1
+                from ..session import reserve
+                reserve(state, 'codex')
                 input_digest = digest(content(state))
                 attempt = {'id': attempt_id, 'operation_id': request['operation_id'], 'request_digest': identity,
                            'input_digest': input_digest, 'input_revision': state['plan_revision'], 'status': 'running',

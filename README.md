@@ -15,8 +15,8 @@ implemented for registered investigations. Follow the [MCP setup guide](docs/gui
 to try the offline demo. A [planning prototype](specs/001-project-planning/quickstart.md)
 also supports saved drafts and exact plan approvals with a simulated demonstration.
 The Codex planning adapter now requires a zero-tools preflight before a confirmed
-generation can spend an agent call. Live-account verification is pending; project
-building remains unfinished. See the planning quickstart for scope and limits.
+generation can spend an agent call. One Windows live-account planning trial passed;
+project building remains unfinished. See the planning quickstart for scope and limits.
 The existing investigation CLI is also available and is documented below.
 
 See the [visual guide](docs/design/visuals/README.md) for current architecture,

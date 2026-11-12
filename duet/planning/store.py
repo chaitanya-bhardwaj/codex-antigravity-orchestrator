@@ -1,6 +1,8 @@
 """Short, nonblocking transactions over a private planning snapshot."""
 import copy
 import json
+import os
+import tempfile
 from pathlib import Path
 from contextlib import contextmanager
 
@@ -25,12 +27,13 @@ def read_json(path, limit=MAX_STATE):
 
 def validate(value):
     try:
-        if not isinstance(value, dict) or value.get('schema_version') != 1 or type(value['schema_version']) is not int:
+        if not isinstance(value, dict) or value.get('schema_version') not in (1, 2) or type(value['schema_version']) is not int:
             raise PlanningError('unsupported_schema', 'Unsupported planning snapshot schema')
         fields(value, ('schema_version', 'session_id', 'project_id', 'state_version', 'plan_revision',
                        'brief', 'project_root', 'project_kind', 'selected_files', 'settings', 'source_context',
                        'planning_consent', 'plan', 'answers', 'attempts', 'usage', 'retired_ids',
-                       'plan_approval', 'approval_history', 'operations', 'events', 'created_at'))
+                       'plan_approval', 'approval_history', 'operations', 'events', 'created_at',
+                       *(('execution',) if value['schema_version'] == 2 else ())))
         integer(value['state_version'], 0, 1000000)
         integer(value['plan_revision'], 0, 1000000)
         for key in ('session_id', 'project_id'):
@@ -63,8 +66,11 @@ def validate(value):
                 raise ValueError('Invalid attempt ownership')
             if attempt['status'] not in ('reserved', 'running', 'completed', 'completed-stale', 'failed', 'uncertain'):
                 raise ValueError('Invalid attempt status')
-        if value['usage']['codex'] < len(value['attempts']):
-            raise ValueError('Attempt reservations cannot be discarded')
+        if value['schema_version'] == 2:
+            from ..execution.models import validate_execution
+            validate_execution(value)
+        from ..session import validate_accounting
+        validate_accounting(value)
         approval = value['plan_approval']
         if approval is not None and (approval['digest'] != digest(content(value)) or approval['plan_revision'] != value['plan_revision']):
             raise ValueError('Approval does not bind current content')
@@ -109,3 +115,36 @@ class Store:
         if len(json.dumps(value, ensure_ascii=False).encode()) > MAX_STATE:
             raise PlanningError('invalid_input', 'Session snapshot exceeds its size limit')
         atomic_json(self.path, value)
+
+    def upgrade(self, state):
+        """Called under session.lock, before the single upgraded snapshot save."""
+        if state['schema_version'] == 2:
+            return
+        original = self.path.read_bytes()
+        backup = self.root / 'state.schema1.backup.json'
+        if backup.exists():
+            if backup.read_bytes() != original:
+                raise PlanningError('upgrade_conflict', 'Schema backup differs; preserve for inspection')
+        else:
+            atomic_bytes(backup, original)
+        state['schema_version'] = 2
+        state['execution'] = {'runs': {}, 'actions': {}, 'attempts': {}}
+
+
+def atomic_bytes(path, raw):
+    fd, name = tempfile.mkstemp(prefix='.backup-', dir=path.parent)
+    try:
+        with os.fdopen(fd, 'wb') as stream:
+            stream.write(raw)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(name, path)
+        if os.name != 'nt':
+            directory = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
+            try:
+                os.fsync(directory)
+            finally:
+                os.close(directory)
+    finally:
+        if os.path.exists(name):
+            os.unlink(name)

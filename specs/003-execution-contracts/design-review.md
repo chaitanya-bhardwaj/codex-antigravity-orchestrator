@@ -1,0 +1,48 @@
+# Execution Design Review
+
+Status: design review only, 2026-11-12. Implementation and native verification pending.
+
+## Coverage
+
+| Requirements | Planned design/verification |
+| --- | --- |
+| FR-001..003 | Exact approved run/manifest binding, task graph and phase/status projection; stale and dependent-action cases |
+| FR-004..007 | Typed action category union, deny precedence, one-use grants, separate capabilities, publication and merge confirmation |
+| FR-008..010 | Single session transaction and counters, operation replay, durable attempt lifecycle; planning/execution cross-process contention |
+| FR-011..013 | Owner-aware reconciliation, terminal evidence guards, telemetry and conservative authority invalidation; crash/late-result cases |
+| FR-014..016 | Dependency eligibility, idempotent rejection threshold decisions, fixture-only acceptance; no scheduler or real completion claim |
+| FR-017..018 | Strict schema upgrade/backup and bounded persistence, deterministic demo/full regression/native matrix |
+
+All six success criteria have concrete scenarios in quickstart.md. The 34-task
+implementation list now exists in tasks.md. This table is design coverage, not
+implementation completion.
+
+## Resolved design findings
+
+- Use live session counters, never the historical remaining_calls in plan approval.
+- Reuse approval content digest while advancing the session version for history.
+- Expand usage reporting to both planning and execution; missing telemetry remains unknown.
+- Upgrade schemas explicitly and preserve older state; old binaries must fail safely.
+- Reserve calls and consume grants in one save, not two independently authoritative files.
+- Permission allow and actual executability are distinct. Real dispatch stays blocked.
+- Terminal task/attempt evidence needs explicit guards; copying planning attachment code unchanged is insufficient.
+- SC-001 was refined to distinguish pre-reservation authority rejection from an input change after reservation. A later freshness failure must preserve that reservation under FR-010. No external filesystem freeze or exactly-once effect claim is made.
+
+## Gates before implementation
+
+Dependency-ordered tasks have been generated. The first cross-artifact analysis
+found three design gaps, resolved with user-authorized document edits:
+
+| Finding | Resolution | Task coverage |
+| --- | --- | --- |
+| High: actions had no authoritative storage location | execution.actions plus bidirectional task indexes, same-run/task attempt references and session-wide quota validation | T004/T015/T017 |
+| Medium: escalation decision values/effects undefined | continue/block, rationale/history, due-boundary guards, user/lead evidence distinction and unavailable public all-approved continue | T007/T026/T027/T028 |
+| Medium: fresh demo session bootstrap unspecified | Separate no-session/no-version bootstrap; fresh sibling project/session, initial version 0, no overwrite or implicit replay | T029/T030/T033 |
+
+These edits change no accepted product goal and authorize no runtime action.
+Run the read-only consistency analysis again before implementation.
+
+Review strict state bounds, manifest confirmation, owner-lock ordering, fixture-only
+acceptance and the reservation/launch gap during that analysis. No paid validation
+or live builder run is authorized by this plan. Future real containment requires
+its own reviewed feature and native proof.

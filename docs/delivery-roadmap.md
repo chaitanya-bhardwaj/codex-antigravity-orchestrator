@@ -16,8 +16,8 @@ operation remain later milestones. No desktop UI is required.
 
 Bootstrap 002 is now implemented and verified with native Windows SDK and Codex
 host checks and native Windows/Linux CI. Planning 001 now has a local CLI/state
-prototype, simulated demo and Codex adapter with zero-tools preflight. Live-account
-verification is pending. Document numbers reflect creation order;
+prototype, simulated demo and Codex adapter with zero-tools preflight. One Windows
+live-account planning trial and native automated matrix passed. Document numbers reflect creation order;
 bootstrap implements delivery milestone 000 below.
 
 Current focus: prove the project-building prototype first, then complete expanded
@@ -163,11 +163,11 @@ and the lead's worker decisions without assuming more workers always helps.
 
 ## Next Commands and Their Purpose
 
-1. Resolve the two control-lifecycle questions in specs/002-mcp-bootstrap/spec.md.
-2. Use `$speckit-plan` for that slice, reusing the existing coordinator.
-3. Use `$speckit-tasks` and `$speckit-analyze` before implementing the bootstrap.
-4. Use `$speckit-implement`, verify the fixture journey, then `$speckit-converge`.
-5. Return to 001's proposed planning design and subsequent project-building milestones.
+1. Review [spec003 execution contracts](../specs/003-execution-contracts/spec.md), now drafted. Spec003 corresponds to roadmap milestone 002; feature numbers and milestone numbers differ.
+2. Use `$speckit-clarify` if review finds consequential gaps; settled product decisions do not need another questionnaire.
+3. Use `$speckit-plan` to define the execution state, authorization and shared allowance design, reusing existing planning safeguards where appropriate.
+4. Use `$speckit-tasks` and `$speckit-analyze` before implementation.
+5. Use `$speckit-implement`, verify the deterministic journey and native suites, then `$speckit-converge`. Real builder workspaces and the live build/review loop follow this foundation.
 
 These commands belong in the coding chat. Terminal commands are used for setup,
 verification and execution. The assistant can invoke the skills when asked to carry

@@ -162,7 +162,9 @@ POSIX-only skip. Installed Codex CLI 0.167.0-alpha.4.1 separately passed the gua
 localhost-provider smoke check: one fixture request, zero advertised tools, zero
 live inference. Two hostile-provider cases attempted exec_command and shell_command;
 the CLI rejected both as unknown/unsupported tools without executing their commands.
-The real-account/live-model trial has not run. Native adapter CI results are pending.
+Native adapter CI subsequently passed all four Windows/Linux Python 3.11/3.13
+jobs (95 tests per job, one platform-specific skip):
+https://github.com/chaitanya-bhardwaj/codex-antigravity-orchestrator/actions/runs/43175642397
 
 The adapter preserves the selected model/effort, checks capabilities before call
 reservation, rechecks state afterward, binds command identity, validates bounded
@@ -176,3 +178,15 @@ an explicit guarded script established the local route before the accepted rerun
 No rejected command was executed. The adapter itself now checks preflight routing
 before starting the CLI. A built-in-provider override rejected by strict Codex config
 was removed; the normal provider is selected without redefining it.
+
+### Authorized live planning trial, 2026-11-12
+
+One Codex planning invocation using gpt-6.1-sol at low effort returned a valid,
+saved plan for a generated Python greeting example. The result stopped at
+awaiting_approval. Original sample source stayed unchanged; no builder was called
+and no build plan was approved. The 90-second deadline was not reached.
+
+Reported usage: 12,565 input tokens, 668 output tokens, 13,233 total tokens, and
+18.822 seconds for the agent invocation. This verifies the Windows live-account
+planning path for this example, not project-building ability, live Linux behavior
+or token savings. Raw account evidence and generated trial data remain private.

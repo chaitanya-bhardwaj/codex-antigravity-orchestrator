@@ -1,5 +1,19 @@
 # Planning Implementation Review
 
+## Current completion status, 2026-11-12
+
+All 21 implementation tasks are complete for the planning prototype's bounded
+scope. The checkpoint narratives below are historical. The adapter's four native
+Windows/Linux CI jobs passed in run 43175642397 (95 tests per job, one platform
+skip). One separately authorized Windows live planning invocation passed using
+gpt-6.1-sol at low effort, returning a valid saved plan and stopping at approval.
+Source stayed unchanged and no builder ran. See [validation](../../docs/validation.md).
+
+SC001 now includes a real-lead Python greeting case; small-web coverage remains
+deterministic. SC007 has native automated matrix evidence. Real installed-CLI and
+live-account behavior on Linux remain unverified. This completion claim covers
+planning, not building, full platform capability parity or token savings.
+
 Reviewed before implementation against spec001, proposed plan/data model and constitution 1.0.1.
 
 - The 14-item requirements-quality checklist is complete. No unresolved product question blocks task generation.

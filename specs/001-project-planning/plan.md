@@ -2,7 +2,7 @@
 
 **Branch**: `main` | **Date**: 2026-11-11 | **Spec**: [spec.md](spec.md)
 **Input**: Clarified specification and constitution 1.0.1.
-**Status**: CLI/state and Codex adapter implemented; real-account trial pending.
+**Status**: Planning prototype complete; Windows/Linux automated checks and one Windows live-account planning trial passed.
 
 ## Summary
 

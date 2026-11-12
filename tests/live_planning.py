@@ -21,12 +21,12 @@ async def run(args):
     selected = {'preset': 'basic-approvals', 'call_limits': {'codex': 1, 'agy': 0},
                 'permissions': {key: 'allow' if key == 'read' else 'deny' for key in CAPABILITIES},
                 'models': {'codex': 'gpt-6.1-sol', 'agy': 'gemini-3.8-flash-high'},
-                'efforts': {'codex': 'medium', 'agy': 'high'}}
+                'efforts': {'codex': args.effort, 'agy': 'high'}}
     service.create({'operation_id': 'trial-create', 'brief': 'Plan a tiny Python CLI name option. Preserve the default hello output. Do not build it.',
                     'project_root': str(project), 'project_kind': 'python-cli', 'selected_files': ['main.py'], 'settings': selected})
     shown = service.show()
     print(json.dumps({'trial': 'LIVE, one Codex CLI planning invocation maximum',
-                      'model': selected['models']['codex'], 'effort': 'medium', 'builder_calls': 0,
+                      'model': selected['models']['codex'], 'effort': selected['efforts']['codex'], 'builder_calls': 0,
                       'model_call_deadline_seconds': 90, 'selected_source': 'Generated main.py only',
                       'permissions': selected['permissions']}), flush=True)
     service.confirm_planning({'operation_id': 'trial-consent', 'expected_state_version': shown['state_version'],
@@ -46,6 +46,7 @@ async def run(args):
 def main():
     parser = argparse.ArgumentParser(description='LIVE one-call Codex planning trial, requires explicit user authorization')
     parser.add_argument('--directory', required=True, help='New private trial directory; existing destinations are refused')
+    parser.add_argument('--effort', choices=('low', 'medium', 'high'), default='medium', help='Explicitly authorized Codex reasoning effort')
     parser.add_argument('--authorize-one-call', action='store_true', help='Only use after explicit approval of the displayed trial scope and budget')
     args = parser.parse_args()
     if not args.authorize_one_call:

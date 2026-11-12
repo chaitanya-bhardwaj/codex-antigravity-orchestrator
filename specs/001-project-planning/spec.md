@@ -2,7 +2,7 @@
 
 **Feature Branch**: `main`
 **Created**: 2026-11-11
-**Status**: Prototype and Codex adapter implemented; installed-CLI tool restrictions verified offline, real-account trial pending
+**Status**: Planning prototype complete; native Windows/Linux automated checks and one Windows live-account planning trial passed. Project building is a later feature.
 **Input**: Agreed Duet workflow in docs/product-decisions.md and constitution 1.0.1.
 
 ## User Scenarios & Testing *(mandatory)*
