@@ -3,8 +3,9 @@
 Status: full project building is planned. A local planning-state prototype now
 supports saved drafts, permissions, plan edits, exact approvals and handoff exports.
 Try the [explicitly simulated planning demo](../../specs/001-project-planning/quickstart.md).
-Live Codex planning is disabled until its adapter restrictions are verified. No
-builder execution or MCP planning tools are included in this checkpoint.
+Codex planning now uses a zero-tools capability preflight before spending a confirmed
+agent call. Its real-account trial is pending. No builder execution or MCP planning
+tools are included in this checkpoint.
 
 The sequence below describes the intended full-product experience.
 

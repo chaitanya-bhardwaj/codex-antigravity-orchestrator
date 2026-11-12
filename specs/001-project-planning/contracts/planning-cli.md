@@ -1,6 +1,6 @@
 # Planning CLI Contract
 
-Proposed interface for implementation. Commands below do not exist yet.
+Implemented prototype interface. Real-account adapter verification remains separately pending.
 Run from an installed Duet environment or the repository root.
 All commands are thin adapters to the same planning service for future MCP reuse.
 
@@ -89,9 +89,9 @@ not yet implemented during this planning-only delivery slice.
 
 The local CLI/service now supports create, show, configure, confirm-planning, answer,
 revise, approve, explicit Git init and export. Simulated generation is exercised by
-an injected lead in tests and by an explicitly labelled disposable demo. Live
-`generate` fails with capability_unavailable before reserving a call. T014 is open;
-this is not a completed automatic-planning release.
+an injected lead in tests and by an explicitly labelled disposable demo. The Codex
+adapter now uses a zero-tools preflight before a confirmed generation can reserve
+a real call. Live-account verification is still pending.
 
 ### Exact Prototype JSON Shapes
 
@@ -136,3 +136,25 @@ Additional prototype errors are readiness_blocked (including uncovered requireme
 and deadline_exceeded. Git-init interrupted intent cannot be silently replayed.
 The CLI returns the documented exit-code families. There is no builder or MCP
 planning tool in this feature checkpoint.
+
+### Codex Adapter Details
+
+The adapter is in duet/planning/codex.py, called by the planning service. It checks
+the installed CLI against a bounded loopback-only fake Responses endpoint before
+reserving a live attempt, with the selected model/effort and all model-facing tools
+disabled. It never forwards fixture requests to another endpoint. A routing assertion
+rejects a real-provider configuration in the preflight path. A changed executable
+or a nonempty tool catalog rejects capability validation.
+
+After preflight, exact session version/consent/budget checks run again. A successful
+reservation stores adapter identity. Execution uses source excerpts on stdin, a
+scratch directory outside project inputs, a strict output schema, bounded JSONL and
+reply files, a 90-second process deadline and native process-tree cleanup. Normal
+Codex authentication is reused; no credential is copied into project or state data.
+Private process/prompt/usage logs remain in the session evidence tree.
+
+One call means one CLI invocation; provider-internal retries/requests can occur
+within that invocation. Known token counts and elapsed time are shown only when
+all relevant attempts report them; otherwise the total remains unavailable. This
+is not billing or provider-account quota enforcement. The read-only/tool-disabled
+configuration assumes a trusted CLI and host and is not full host isolation.

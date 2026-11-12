@@ -58,7 +58,7 @@ def validate(value):
         for key, attempt in value['attempts'].items():
             identifier(key)
             fields(attempt, ('id', 'operation_id', 'request_digest', 'input_digest', 'input_revision',
-                             'status', 'reservation', 'created_at'), ('completed_at', 'reason', 'usage', 'retry_of', 'prompt_identity'))
+                             'status', 'reservation', 'created_at'), ('completed_at', 'reason', 'usage', 'retry_of', 'prompt_identity', 'adapter_identity'))
             if attempt['id'] != key or attempt['operation_id'] not in value['operations']:
                 raise ValueError('Invalid attempt ownership')
             if attempt['status'] not in ('reserved', 'running', 'completed', 'completed-stale', 'failed', 'uncertain'):

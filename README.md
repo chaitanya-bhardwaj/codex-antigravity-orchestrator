@@ -14,7 +14,9 @@ and [first MCP specification](specs/002-mcp-bootstrap/spec.md). Local MCP access
 implemented for registered investigations. Follow the [MCP setup guide](docs/guides/mcp-usage.md)
 to try the offline demo. A [planning prototype](specs/001-project-planning/quickstart.md)
 also supports saved drafts and exact plan approvals with a simulated demonstration.
-Live planning generation and project building remain unfinished.
+The Codex planning adapter now requires a zero-tools preflight before a confirmed
+generation can spend an agent call. Live-account verification is pending; project
+building remains unfinished. See the planning quickstart for scope and limits.
 The existing investigation CLI is also available and is documented below.
 
 See the [visual guide](docs/design/visuals/README.md) for current architecture,

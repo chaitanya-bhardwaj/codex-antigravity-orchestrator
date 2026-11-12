@@ -90,8 +90,9 @@ class PlanningTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(error.exception.code, 'planning_consent_required')
         self.assertFalse(called)
         self.confirm()
-        with self.assertRaises(PlanningError) as error:
-            await self.service.generate(self.request(intent='plan'))
+        with patch('duet.planning.codex.CodexLead.prepare', side_effect=PlanningError('capability_unavailable', 'Fixture capability failure')):
+            with self.assertRaises(PlanningError) as error:
+                await self.service.generate(self.request(intent='plan'))
         self.assertEqual(error.exception.code, 'capability_unavailable')
         self.assertEqual(self.service.show()['result']['usage']['codex']['reserved_calls'], 0)
 
@@ -453,3 +454,20 @@ class PlanningTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(shown['status'], 'blocked')
         self.assertIn('git_tool_unavailable', shown['result']['blockers'])
         self.assertEqual(shown['result']['brief'], self.create_request['brief'])
+
+    async def test_unrelated_parent_repository_edits_do_not_expand_planning_context(self):
+        git(self.root, 'init', '--quiet')
+        other = self.root / 'unrelated.txt'
+        other.write_text('original', encoding='utf-8')
+        git(self.root, 'add', 'project/main.py', 'unrelated.txt')
+        code, _ = git(self.root, '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-m', 'baseline')
+        self.assertEqual(code, 0)
+        scoped = PlanningService(self.root / 'scoped-session')
+        scoped.create(self.create_request)
+        other.write_text('changed outside selected project', encoding='utf-8')
+        scoped.revise({'operation_id': 'plan', 'expected_state_version': 0, 'plan': FIXTURE})
+        shown = scoped.show()
+        result = scoped.approve({'operation_id': 'approve', 'expected_state_version': shown['state_version'],
+                                 'confirmed_digest': shown['result']['plan_digest']})
+        self.assertEqual(result['status'], 'approved')
+        self.assertEqual(shown['result']['source_context']['git']['dirty'], '')

@@ -16,7 +16,8 @@ operation remain later milestones. No desktop UI is required.
 
 Bootstrap 002 is now implemented and verified with native Windows SDK and Codex
 host checks and native Windows/Linux CI. Planning 001 now has a local CLI/state
-prototype and simulated demo; its real Codex adapter is still pending. Document numbers reflect creation order;
+prototype, simulated demo and Codex adapter with zero-tools preflight. Live-account
+verification is pending. Document numbers reflect creation order;
 bootstrap implements delivery milestone 000 below.
 
 Current focus: prove the project-building prototype first, then complete expanded

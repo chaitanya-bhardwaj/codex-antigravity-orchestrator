@@ -195,6 +195,10 @@ def readiness(state):
             blockers.append('uncovered_requirements')
     if unresolved_attempts(state):
         blockers.append('attempt_uncertain')
+    attempts = list(state['attempts'].values())
+    if attempts and attempts[-1]['status'] == 'failed' and attempts[-1].get('reason') in (
+            'authentication_required', 'provider_limited', 'capability_unavailable', 'unknown_agent_error', 'deadline_exceeded'):
+        blockers.append(attempts[-1]['reason'])
     return blockers
 
 

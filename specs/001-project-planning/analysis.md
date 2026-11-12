@@ -45,3 +45,37 @@ Codex cannot support the feature. No paid capability experiment was run.
 Spec001 remains in progress until T014 is implemented and verified. Approved plans
 are not executed builds. Expanded planning MCP tools and an app are not part of this
 prototype checkpoint. No whole-project correctness or token-saving claim is made.
+
+## Adapter Delivery Update
+
+The earlier disabled-generate description above records the first prototype
+checkpoint. The installed CLI adapter is now implemented in codex.py and is selected
+by generate after confirmation. A real-account trial remains pending authorization.
+It requires a zero-tools localhost preflight outside the session transaction lock,
+then a fresh authority/version check before reservation. Adapter command files,
+version, model, effort and policy identity are retained with the attempt. No new
+runtime Python dependency or runtime Spec Kit installation is required.
+
+Native Windows Codex CLI 0.167.0-alpha.4.1 passed the guarded fake-provider smoke
+check and hostile exec_command/shell_command reply checks. Each advertised no tools;
+both injected shell calls returned unknown/unsupported tool results without running
+the fixture command. These are installed-CLI transport checks, not real model calls.
+
+The full local suite passed: 95 tests with one POSIX-only skip. Adapter-specific
+fixture tests cover scope, model/effort, local-only routing, capability failures
+before reservation, stale state during preflight, duplicate-operation replay,
+structured account failures, invalid plans, forbidden tool events, changed command
+files, cancellation, usage records and refusal of unauthorized live trials.
+
+The prior planning-state native Windows/Linux matrix also passed (83 tests per
+job) in run 43079207091. The adapter changes require their own matrix results.
+Real CLI capability behavior on Linux is not inferred from the Python fake CLI.
+Live account/model availability stays unverified until a separately authorized trial.
+
+Official references inspected for this adapter:
+- https://learn.chatgpt.com/docs/non-interactive-mode
+- https://learn.chatgpt.com/docs/config-file/config-reference
+
+Call accounting remains per CLI invocation, not per hidden provider request or
+currency cost. Reported tokens/time are evidence, not a guaranteed total for missing
+or interrupted telemetry. Approved plans remain separate from executed builds.

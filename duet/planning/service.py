@@ -77,7 +77,7 @@ def inspect_source(project, selected_files):
         if code == 0:
             repository['root'] = str(Path(git_root).resolve())
             _, head = git(root, 'rev-parse', '--verify', 'HEAD')
-            _, dirty = git(root, 'status', '--porcelain=v1', '--untracked-files=no')
+            _, dirty = git(root, 'status', '--porcelain=v1', '--untracked-files=no', '--', '.')
             repository.update(head=head or None, dirty=dirty)
     except PlanningError as exc:
         if exc.code != 'tool_unavailable':
@@ -177,17 +177,30 @@ class PlanningService:
         with self.store.transaction() as state:
             return state
 
+    def _usage_summary(self, state, role):
+        records = [attempt.get('usage') for attempt in state['attempts'].values()] if role == 'codex' else []
+        complete = bool(records) and len(records) == state['usage'][role] and all(isinstance(item, dict) for item in records)
+        tokens = None
+        elapsed = None
+        if complete and all(type(item.get(key)) is int and item[key] >= 0 for item in records for key in ('input_tokens', 'output_tokens')):
+            tokens = {key: sum(item[key] for item in records) for key in ('input_tokens', 'output_tokens')}
+            tokens['total_tokens'] = tokens['input_tokens'] + tokens['output_tokens']
+        if complete and all(type(item.get('elapsed_seconds')) in (int, float) and item['elapsed_seconds'] >= 0 for item in records):
+            elapsed = round(sum(item['elapsed_seconds'] for item in records), 3)
+        return {'reserved_calls': state['usage'][role], 'remaining_calls': state['settings']['call_limits'][role] - state['usage'][role],
+                'tokens': tokens, 'elapsed_seconds': elapsed,
+                'call_unit': 'One agent CLI invocation; provider-internal requests are not separate Duet reservations'}
+
     def show(self):
         self.recover()
         state = self._current()
         checklist = {'scope': state['project_root'], 'brief': state['brief'], 'settings': state['settings'],
                      'lead': 'codex', 'builder': 'antigravity', 'authentication': 'unverified',
                      'planning_digest': consent_digest(state), 'plan_digest': digest(content(state)),
-                     'usage': {role: {'reserved_calls': count, 'remaining_calls': state['settings']['call_limits'][role] - count,
-                                      'tokens': None} for role, count in state['usage'].items()},
+                     'usage': {role: self._usage_summary(state, role) for role in state['usage']},
                      'automatic_local_commits': 'Accepted build work will create local commits; building is not implemented here',
                      'parallelism': 'Lead decides useful concurrency within dependencies, resources and budgets',
-                     'harness': 'Real planning adapter restrictions must be verified; a prompt is not an OS sandbox',
+                     'harness': 'Each real generation requires a zero-tools Codex preflight; CLI/host remain trusted and read-only settings are not full host isolation',
                      'blockers': readiness(state), 'source_context': state['source_context'],
                      'plan': state['plan'], 'answers': state['answers'], 'attempts': state['attempts'],
                      'plan_approval': state['plan_approval'], 'execution': 'Planning only; never starts a builder'}
@@ -260,7 +273,7 @@ class PlanningService:
         return self._mutate('approve', request, change, ('confirmed_digest',))
 
     async def generate(self, request, *, lead=None):
-        from .lead import unavailable_lead, prompt_identity, load_prompt
+        from .lead import prompt_identity, load_prompt
         identity = self._request('generate', request, ('intent',), ('retry_of',))
         string(request['intent'], 4000)
         self.recover()
@@ -268,32 +281,24 @@ class PlanningService:
         replay = self._replay(current, request['operation_id'], identity)
         if replay is not None:
             return replay
-        if lead is None:
-            lead = unavailable_lead
         try:
             owner = FileLock(self.store.root / 'generation.lock')
         except OSError as exc:
             raise PlanningError('planning_in_progress', 'Another planning attempt owns this session') from exc
         attempt_id = None
         try:
+            if lead is None:
+                # No transaction lock is held across the offline capability check.
+                self._generation_authority(current, request)
+                from .codex import CodexLead
+                lead = await CodexLead.prepare(current['settings'], self.store.root / 'preflights' / uuid.uuid4().hex,
+                                               current['project_root'])
             with self.store.transaction() as state:
                 replay = self._replay(state, request['operation_id'], identity)
                 if replay is not None:
                     return replay
-                if request['expected_state_version'] != state['state_version']:
-                    raise PlanningError('stale_state', 'Session changed', current_state_version=state['state_version'])
-                if not state['planning_consent'] or state['planning_consent']['digest'] != consent_digest(state):
-                    fail('planning_consent_required', 'Confirm displayed planning scope and call limits first')
-                if state['settings']['permissions']['read'] != 'allow':
-                    fail('capability_unavailable', 'Planning requires scoped read permission')
+                self._generation_authority(state, request)
                 uncertain = unresolved_attempts(state)
-                if uncertain and request.get('retry_of') not in uncertain:
-                    fail('attempt_uncertain', 'Explicitly name the uncertain attempt before reserving a retry')
-                if state['usage']['codex'] >= state['settings']['call_limits']['codex']:
-                    fail('budget_exhausted', 'Codex planning call allowance is exhausted')
-                # Adapter capability checks happen before reserving or launching work.
-                if lead is unavailable_lead:
-                    fail('capability_unavailable', 'Real Codex planning restrictions are not verified; no call was reserved')
                 instructions, prompt_digest = load_prompt(), prompt_identity()
                 context = inspect_source(state['project_root'], state['selected_files'])
                 if context != state['source_context']:
@@ -306,6 +311,8 @@ class PlanningService:
                            'input_digest': input_digest, 'input_revision': state['plan_revision'], 'status': 'running',
                            'reservation': state['usage']['codex'], 'created_at': now()}
                 attempt['prompt_identity'] = prompt_digest
+                if hasattr(lead, 'identity'):
+                    attempt['adapter_identity'] = copy.deepcopy(lead.identity)
                 if 'retry_of' in request:
                     if request['retry_of'] not in uncertain:
                         fail('invalid_input', 'Retry must name an unresolved uncertain attempt')
@@ -327,6 +334,7 @@ class PlanningService:
                 evidence = {'attempt_id': attempt_id, 'request_digest': identity, 'input_digest': input_digest, 'plan': result}
                 directory = self.store.root / 'attempts'
                 directory.mkdir(exist_ok=True, mode=0o700)
+                evidence['usage'] = copy.deepcopy(getattr(lead, 'usage', None))
                 atomic_json(directory / (attempt_id + '.json'), evidence)
                 return self._finish(attempt_id, evidence)
             except BaseException as exc:
@@ -339,6 +347,8 @@ class PlanningService:
                                                  exc.code if isinstance(exc, PlanningError) else
                                                  'deadline_exceeded' if isinstance(exc, TimeoutError) else 'unknown_agent_error')
                             attempt['completed_at'] = now()
+                            if hasattr(lead, 'usage'):
+                                attempt['usage'] = copy.deepcopy(lead.usage)
                             state['state_version'] += 1
                             error = {'code': attempt['reason'], 'message': 'Planning did not produce an attachable result; inspect attempt evidence'}
                             state['operations'][request['operation_id']]['response'] = {**self.envelope(state, None), 'error': error}
@@ -361,11 +371,26 @@ class PlanningService:
                 install_plan(state, copy.deepcopy(evidence['plan']))
                 revise(state)
             attempt.update(status='completed-stale' if stale else 'completed', completed_at=now())
+            if evidence.get('usage') is not None:
+                attempt['usage'] = evidence['usage']
             state['state_version'] += 1
             response = self.envelope(state, {'attempt_id': attempt_id, 'attached': not stale})
             state['operations'][attempt['operation_id']]['response'] = response
             self.store.save(state)
             return response
+
+    def _generation_authority(self, state, request):
+        if request['expected_state_version'] != state['state_version']:
+            raise PlanningError('stale_state', 'Session changed', current_state_version=state['state_version'])
+        if not state['planning_consent'] or state['planning_consent']['digest'] != consent_digest(state):
+            fail('planning_consent_required', 'Confirm displayed planning scope and call limits first')
+        if state['settings']['permissions']['read'] != 'allow':
+            fail('capability_unavailable', 'Planning requires scoped read permission')
+        uncertain = unresolved_attempts(state)
+        if uncertain and request.get('retry_of') not in uncertain:
+            fail('attempt_uncertain', 'Explicitly name the uncertain attempt before reserving a retry')
+        if state['usage']['codex'] >= state['settings']['call_limits']['codex']:
+            fail('budget_exhausted', 'Codex planning call allowance is exhausted')
 
     def recover(self):
         if not self.store.path.exists():

@@ -9,7 +9,7 @@ orchestrator. Codex leads initially; Antigravity builds. Claude Code is planned 
 | --- | --- |
 | Configured investigation CLI, agent handoffs, evidence and saved progress | Implemented prototype; see known validation limits |
 | MCP list/prepare/start/status/report/cancel wrapper | Implemented; native Windows/Linux SDK matrix and Windows Codex host verified |
-| Project planning and plan approval | Local CLI/state prototype and simulated demo implemented; real Codex planning adapter pending; spec001 remains in progress |
+| Project planning and plan approval | CLI/state and Codex adapter implemented; zero-tools installed-CLI checks passed; live-account trial pending |
 | Project editing, parallel builders, accepted commits, independent runtime | Planned |
 | Claude Code as lead | Later planned capability |
 | Public documentation website | Planned; these Markdown pages are its content source |

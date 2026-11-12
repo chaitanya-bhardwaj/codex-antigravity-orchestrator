@@ -31,7 +31,7 @@ Independent proof: simulated lead produces valid Python CLI/small-web plans, pre
 - [X] T011 [US1] Implement reservation-before-launch, single active generation, durable attempt evidence, replay/uncertainty and stale-result handling in duet/planning/service.py.
 - [X] T012 [US1] Implement embedded prompt loading and a planning-specific lead interface with explicit fail-closed capability checks in duet/planning/lead.py.
 - [X] T013 [US1] Implement answer/revise, required questions, stable/retired IDs and approval-blocking graph validation in duet/planning/service.py.
-- [ ] T014 [US1] Verify installed Codex restrictions and implement the real scoped Codex adapter in duet/planning/lead.py; no live inference without separate authorization.
+- [X] T014 [US1] Verify installed Codex restrictions and implement the scoped Codex adapter via duet/planning/codex.py and service.py; no live inference without separate authorization. Installed Windows CLI zero-tools and hostile-provider checks passed; real-account trial remains separately pending.
 - [X] T015 [US1] Test simulated generation, shared budgets, concurrent requests, cancellation, late replies and restart/evidence reconciliation in tests/test_planning.py and tests/fixtures/planning/.
 
 ## Phase 5: US3 Resume and Approve the Exact Plan

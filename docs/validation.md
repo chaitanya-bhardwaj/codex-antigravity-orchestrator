@@ -150,3 +150,29 @@ path spellings during explicit Git-init confirmation. The check now resolves the
 confirmed absolute path before comparing it to the saved project scope, preserving
 the same-directory boundary. The regression test supplies an equivalent alternative
 spelling; a genuinely different location remains rejected. Native rerun is required.
+
+## Codex Planning Adapter Checkpoint
+
+The earlier planning-state native matrix subsequently passed all four jobs with
+83 tests each (one platform-specific skip):
+https://github.com/chaitanya-bhardwaj/codex-antigravity-orchestrator/actions/runs/43079207091
+
+The new adapter passed 95 local tests on native Windows Python 3.14.0, with one
+POSIX-only skip. Installed Codex CLI 0.167.0-alpha.4.1 separately passed the guarded
+localhost-provider smoke check: one fixture request, zero advertised tools, zero
+live inference. Two hostile-provider cases attempted exec_command and shell_command;
+the CLI rejected both as unknown/unsupported tools without executing their commands.
+The real-account/live-model trial has not run. Native adapter CI results are pending.
+
+The adapter preserves the selected model/effort, checks capabilities before call
+reservation, rechecks state afterward, binds command identity, validates bounded
+JSONL/final plans, and records available usage. Python fake-CLI tests prove failure,
+recovery and call-accounting behavior without live accounts. The live-trial script
+refuses to run without explicit one-call authorization and is excluded from tests.
+
+The first factory smoke command was rejected by automatic approval review because
+its localhost-only routing was not visible in the command. Static inspection plus
+an explicit guarded script established the local route before the accepted rerun.
+No rejected command was executed. The adapter itself now checks preflight routing
+before starting the CLI. A built-in-provider override rejected by strict Codex config
+was removed; the normal provider is selected without redefining it.
