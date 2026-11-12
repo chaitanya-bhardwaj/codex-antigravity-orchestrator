@@ -1,4 +1,4 @@
-# Current System: MCP Bootstrap
+# Current System: Investigation, Planning and Execution Contracts
 
 Implemented behavior, reviewed 2026-11-11. Native Windows SDK and Codex host results
 and native Windows/Linux CI are in [validation](../../validation.md). This server
@@ -119,6 +119,59 @@ MCP reads checkpoints without creating a new coordinator State owner. Artifact
 paths derive from known run IDs, never tool-supplied paths. Report bounds: 1 MiB
 per snapshot, four retained versions, 4..32768 bytes per page. Token totals are
 unavailable. Run storage must not overlap project or toolchain inputs.
+
+## D11: Planning and Execution Share One Session
+
+Implemented execution-contract checkpoint, 2026-11-12. Native proof is recorded in
+[validation](../../validation.md); no real builder is registered here.
+
+```mermaid
+flowchart TD
+    PC[Planning CLI] --> PS[Planning service]
+    PS --> COD[Codex planner with zero-tools preflight]
+    COD --> PLAN[Validated plan and exact user approval]
+    EC[Execution CLI] --> ES[Execution metadata service]
+    PLAN --> ES
+    PS --> LOCK[Shared session lock]
+    ES --> LOCK
+    LOCK --> SNAP[One versioned session snapshot]
+    SNAP --> LEDGER[Cumulative planning and execution calls]
+    SNAP --> TASKS[Runs, actions, decisions and attempts]
+    ES --> POLICY[Scope, permissions, dependencies and capabilities]
+    POLICY --> BLOCK[Real executor unavailable]
+    POLICY --> FIX[Internal deterministic fixtures only]
+    FIX --> EVID[Private matching result and review evidence]
+    EVID --> ES
+```
+
+The investigation MCP still exposes investigations only. It does not expose these
+planning/execution controls. Fixture acceptance is simulated; it creates no code or
+accepted Git commit. Desired permissions and selected-file freshness are not OS isolation.
+
+## D12: A Reservation Survives Interruption
+
+```mermaid
+stateDiagram-v2
+    [*] --> checked: Exact authority and capabilities verified
+    checked --> reserved: Save grant consumption and call reservation together
+    reserved --> running: Fixture invocation acknowledged
+    running --> evidence: Save bounded matching result
+    evidence --> validated: Attach current result
+    reserved --> failed: Known prelaunch failure after reservation
+    running --> failed: Known invalid result
+    reserved --> uncertain: Owner lost
+    running --> uncertain: Cancellation or unknown outcome
+    evidence --> uncertain: Attachment interrupted
+    uncertain --> validated: Explicit reconciliation with matching evidence
+    uncertain --> uncertain: Missing or conflicting evidence
+    validated --> review: Matching simulated lead check
+    review --> accepted: Simulated acceptance only
+    review --> rejected: Specific correction evidence
+```
+
+Every post-reservation outcome retains its call count. A distinct authorized retry
+creates another attempt; it does not reset this state. Late results cannot overwrite
+newer or terminal decisions. No automatic retry or real project completion is shown.
 
 [Next: target project-building system](target-system.md) |
 [Interaction wireframes](wireframes.md) | [Visual guide](README.md)

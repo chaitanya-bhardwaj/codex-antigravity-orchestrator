@@ -53,6 +53,7 @@ def validate(value):
             raise ValueError('Invalid snapshot collections')
         for role in ('codex', 'agy'):
             integer(value['usage'][role], 0, 10000)
+        fields(value['usage'], ('codex', 'agy'))
         if len(value['operations']) > 1024 or len(value['attempts']) > 256:
             raise ValueError('Session record quota reached')
         for key, operation in value['operations'].items():
@@ -112,7 +113,8 @@ class Store:
 
     def save(self, value):
         validate(value)
-        if len(json.dumps(value, ensure_ascii=False).encode()) > MAX_STATE:
+        # Match atomic_json's actual encoding/indentation, including escaped Unicode.
+        if len((json.dumps(value, indent=2) + '\n').encode('utf-8')) > MAX_STATE:
             raise PlanningError('invalid_input', 'Session snapshot exceeds its size limit')
         atomic_json(self.path, value)
 

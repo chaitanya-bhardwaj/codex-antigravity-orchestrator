@@ -1,8 +1,9 @@
 # Execution Contracts Validation Guide
 
-**Status**: Proposed validation steps. Execution commands and test modules below
-will be added during implementation; they are not runnable capabilities today.
-No live model allowance is needed or authorized.
+**Status**: Implemented offline validation journey. Native Windows results are in
+[validation](../../docs/validation.md); consult that record for native CI proof.
+No live model allowance is needed or authorized. Use fresh native local storage; synced
+or multi-host storage can interfere with atomic replacement and is not a concurrency guarantee.
 
 ## Prerequisites
 
@@ -13,7 +14,7 @@ inputs. Do not point a fixture at a real project. See the
 [control contract](contracts/execution-cli.md) for request format and
 [data model](data-model.md) for transitions/limits.
 
-## Implementation acceptance journey
+## Verified fixture acceptance journey
 
 1. Create a disposable project and use an injected planning lead to save/approve
    a plan with two independent tasks and a third dependent task. Give the session
@@ -39,7 +40,7 @@ inputs. Do not point a fixture at a real project. See the
 8. Confirm missing required executor/isolation prevents all real dispatch. No public
    control can accept a task, start a shell command or claim a completed project.
 
-## Planned commands after implementation
+## Offline verification commands
 
 ```powershell
 python -B -m unittest discover -s tests -p "test_execution*.py" -v
@@ -47,7 +48,7 @@ python -B -m unittest discover -s tests -v
 python -m duet.execution demo --input .duet-local/execution-demo-request.json
 ```
 
-The proposed request file contains exactly:
+Create .duet-local if needed, then save .duet-local/execution-demo-request.json with exactly:
 
 ```json
 {
@@ -62,10 +63,10 @@ and sibling session/, bootstraps its fixture session at state_version=0, and use
 actual returned versions thereafter. It must label simulated calls and refuse an
 existing destination, including one from a partially failed run. Repeating the
 bootstrap is not a session replay. No arbitrary executables, imports, live account
-settings or commands are accepted. These examples remain proposed until implemented
-and tested; the implementation checkpoint must record the actual result.
+settings or commands are accepted. The CLI demo exercises these steps without real agent processes. It reports
+shared simulated reservations, independent eligibility and unchanged sample source.
 
-## Required proof before completion
+## Verification coverage
 
 - Existing schema-1 planning journeys and approvals still pass; schema-2 upgrade
   preserves counters/IDs/evidence and fails safely on backup/storage errors.

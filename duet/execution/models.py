@@ -164,6 +164,10 @@ def validate_execution(state):
                 indexed_attempts.append(aid)
             if active > 1:
                 fail('invalid_state', 'Multiple active task attempts')
+            if task['phase'] == 'accepted' and not any(
+                    execution['attempts'][x].get('review', {}).get('verdict') == 'approve'
+                    for x in task['attempt_ids']):
+                fail('invalid_state', 'Accepted task lacks matching fixture review')
             if not isinstance(task['escalation_history'], list):
                 fail('invalid_state', 'Invalid escalation history')
             for decision in task['escalation_history']:
@@ -188,6 +192,8 @@ def validate_execution(state):
         if digest(action['input']) != action['payload_digest']:
             fail('invalid_state', 'Action content identity mismatch')
         run = execution['runs'][action['run_id']]
+        if action['authority_digest'] != digest({'approval': run['approval_id'], 'plan': run['approved_digest'], 'manifest': run['manifest_digest']}):
+            fail('invalid_state', 'Action authority differs from its run')
         if action_input(action['input'], state, run, action['task_id'], check_paths=False) != action['required_categories']:
             fail('invalid_state', 'Action category mismatch')
         # Structural validation uses approved scope; current filesystem freshness belongs to dispatch.
@@ -208,6 +214,8 @@ def validate_execution(state):
         action = execution['actions'][attempt['action_id']]
         if any(attempt[k] != action[k] for k in ('run_id', 'task_id', 'authority_digest')):
             fail('invalid_state', 'Attempt action mismatch')
+        if attempt['role'] != action['input']['role']:
+            fail('invalid_state', 'Attempt role differs from action')
         if attempt['status'] not in (*ACTIVE, *TERMINAL, 'uncertain'):
             fail('invalid_state', 'Unknown attempt status')
         for key in ('request_digest', 'authority_digest', 'executor_identity'):
@@ -215,6 +223,17 @@ def validate_execution(state):
         string(attempt['model'], 200)
         string(attempt['effort'], 200)
         usage(attempt.get('usage'))
+        if 'evidence_digest' in attempt:
+            sha(attempt['evidence_digest'])
+        if 'review' in attempt:
+            review = attempt['review']
+            fields(review, ('verdict', 'review_attempt_id', 'result_digest'))
+            reviewer = execution['attempts'][review['review_attempt_id']]
+            if (attempt['role'] != 'agy' or attempt['status'] != 'validated' or reviewer['role'] != 'codex'
+                    or reviewer['status'] != 'validated' or review['verdict'] not in ('approve', 'reject')
+                    or any(attempt[k] != reviewer[k] for k in ('run_id', 'task_id'))):
+                fail('invalid_state', 'Review attempt does not match builder')
+            sha(review['result_digest'])
         if 'retry_of' in attempt:
             previous = execution['attempts'][attempt['retry_of']]
             if previous['id'] == aid or any(previous[k] != attempt[k] for k in ('run_id', 'task_id')):

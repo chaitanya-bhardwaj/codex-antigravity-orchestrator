@@ -19,6 +19,11 @@ generation can spend an agent call. One Windows live-account planning trial pass
 project building remains unfinished. See the planning quickstart for scope and limits.
 The existing investigation CLI is also available and is documented below.
 
+Execution contracts now support exact-plan preparation, scoped permission decisions,
+shared call accounting and uncertain-attempt reconciliation. The
+[offline execution demo](specs/003-execution-contracts/quickstart.md) uses deterministic
+fixtures only; it does not invoke Antigravity or build a project.
+
 See the [visual guide](docs/design/visuals/README.md) for current architecture,
 planned project-building flows and editable Excalidraw interaction wireframes.
 

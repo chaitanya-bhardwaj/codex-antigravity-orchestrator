@@ -1,6 +1,6 @@
 # Execution Design Review
 
-Status: design review only, 2026-11-12. Implementation and native verification pending.
+Status: execution contracts implemented, 2026-11-12; local verification passed, native CI pending. Real builders remain unavailable.
 
 ## Coverage
 
@@ -40,9 +40,26 @@ found three design gaps, resolved with user-authorized document edits:
 | Medium: fresh demo session bootstrap unspecified | Separate no-session/no-version bootstrap; fresh sibling project/session, initial version 0, no overwrite or implicit replay | T029/T030/T033 |
 
 These edits change no accepted product goal and authorize no runtime action.
-Run the read-only consistency analysis again before implementation.
+The read-only consistency analysis was rerun before implementation with no remaining blocking findings.
 
 Review strict state bounds, manifest confirmation, owner-lock ordering, fixture-only
 acceptance and the reservation/launch gap during that analysis. No paid validation
 or live builder run is authorized by this plan. Future real containment requires
 its own reviewed feature and native proof.
+
+
+## Implementation evidence
+
+The foundation, four stories and fixed offline demo are implemented. Full local
+Windows suite: 125 tests with one platform skip; installed wheel demo/help passed
+without optional MCP or runtime Spec Kit. Native execution CI is pending. The earlier
+proposed-design sections above record the planning stage rather than remaining work.
+
+FR001-003: prepare/source/manifest/replay tests and task projections. FR004-007:
+category/preset/deny/combined-scope tests and no public dispatch. FR008-010: session
+accounting, separate-process contention, cancellation and unknown-save tests.
+FR011-013: evidence conflict/late-result/reconcile/retry and source/settings cases.
+FR014-016: dependency readiness, exact fixture review and both escalation modes.
+FR017-018: schema/backup/write failures, demo and full existing regression suite.
+SC001-005 have corresponding local fixture proofs; SC006 awaits native CI. None of
+this establishes real builder execution, complete code correctness or token savings.

@@ -1,6 +1,6 @@
 # Execution Service and CLI Contract
 
-Proposed interface; commands below do not exist yet. No command launches a real
+Implemented execution-contract interface. No command launches a real
 builder. Interfaces operate on the same private session as duet.planning.
 
 ## Common format
@@ -14,6 +14,10 @@ Reject extra fields, invalid IDs, oversized input and unknown action kinds. Repl
 identical operations before checking the current version; changed content with the
 same ID is operation_conflict. A pending response returns attempt_uncertain, never
 relaunch authority. Command identity participates in the request digest.
+
+preview is observational: it validates the requested current version and recomputes
+the display without saving an operation or advancing state. Mutation replay rules
+apply to prepare, action/decision controls and reconciliation. show is also read-only.
 
 Responses: schema_version (interface version 1), session_id, state_version,
 run_id where relevant, result and limitations. State storage schema 2 is separate

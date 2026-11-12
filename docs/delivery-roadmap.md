@@ -25,6 +25,11 @@ MCP access. Any standalone application comes later. The next end-to-end building
 proof must connect an approved task, an isolated builder change and lead review;
 the planning-state checkpoint alone does not demonstrate that loop.
 
+Spec003 execution contracts now implement the shared authority/accounting foundation
+with deterministic dispatch/review/recovery fixtures. Real task workspaces and the
+Antigravity build/Codex review adapters remain the next building milestones. This
+checkpoint is not a real end-to-end project build.
+
 ## Dependency Order
 
 | Milestone | Deliverable | Depends on | Reviewable demonstration |
@@ -163,11 +168,11 @@ and the lead's worker decisions without assuming more workers always helps.
 
 ## Next Commands and Their Purpose
 
-1. Review [spec003 execution contracts](../specs/003-execution-contracts/spec.md), now drafted. Spec003 corresponds to roadmap milestone 002; feature numbers and milestone numbers differ.
-2. Use `$speckit-clarify` if review finds consequential gaps; settled product decisions do not need another questionnaire.
-3. Use `$speckit-plan` to define the execution state, authorization and shared allowance design, reusing existing planning safeguards where appropriate.
-4. Use `$speckit-tasks` and `$speckit-analyze` before implementation.
-5. Use `$speckit-implement`, verify the deterministic journey and native suites, then `$speckit-converge`. Real builder workspaces and the live build/review loop follow this foundation.
+1. Finish native execution-contract verification and preserve the spec003 evidence in [validation](validation.md).
+2. Specify the next bounded feature: writable isolated task workspaces and protection of the user's starting files. This will be spec004, corresponding to roadmap milestone 003.
+3. Use `$speckit-plan`, `$speckit-tasks` and `$speckit-analyze` before that implementation.
+4. Prove a deterministic isolated file change and accepted revision boundary before connecting real builder/reviewer adapters.
+5. Ask separately before any live agent experiment, with concrete scope, selected model/effort and call allowance.
 
 These commands belong in the coding chat. Terminal commands are used for setup,
 verification and execution. The assistant can invoke the skills when asked to carry

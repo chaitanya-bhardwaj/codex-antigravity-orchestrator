@@ -31,13 +31,21 @@ copies of workflow state.
 
 ## State Ownership
 
+Planning and execution contracts now share one session.lock and versioned state.json.
+Confirmed execution preparation upgrades schema 1 to 2 with a private original-byte
+backup. Planning and execution attempts consume the same cumulative per-agent
+allowances. Permission-grant consumption and reservation commit in one snapshot.
+Only deterministic execution fixtures are registered; real workspaces and builder
+adapters remain future work. See [execution contracts](../../specs/003-execution-contracts/plan.md)
+and [current diagrams D11/D12](visuals/current-system.md).
+
 One authoritative owner serializes transitions and reserves call allowances before
 launching work. Store project identity separately from mutable plans, policy versions,
 source revisions and attempts. Clients use revision checks; stale commands cannot
 replace newer state. Evidence and readable documents are referenced artifacts and
 cannot themselves grant approval.
 
-For planning 001, a locked atomic JSON snapshot is proposed. The later parallel
+For planning 001, a locked atomic JSON snapshot is implemented. The later parallel
 engine may use the same owner model with different transactional persistence after
 its requirements are specified. Do not add concurrent writers to the current State.
 

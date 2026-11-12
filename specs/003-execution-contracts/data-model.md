@@ -1,6 +1,6 @@
 # Execution Data Model
 
-Proposed schema 2. No runtime implementation yet. All IDs use the existing bounded
+Implemented schema 2 for execution contracts. All IDs use the existing bounded
 identifier rule; all identities use canonical digest version 1. Unknown fields,
 nonfinite numbers, duplicate IDs and inconsistent references fail validation.
 
@@ -71,6 +71,11 @@ decision_status and optional decision record. Scope contains canonical project r
 up to 32 relative contained paths (512 characters each), and optional publication
 target matching a confirmed scope. No absolute child paths or path escapes.
 
+Storage groups user-supplied kind/role/scope/requirements/categories/effects and
+optional combined steps inside input. The top-level action stores its generated
+IDs, derived required_categories, payload/authority digests, timestamp and decision.
+Policy-only allowed is an additional decision_status; it never means executable.
+
 Persist each Action at execution.actions[action_id], including its decision record;
 the map key MUST equal its id. Action IDs are unique across the session. Each action
 MUST reference an existing run and task and occur exactly once in that task's
@@ -122,6 +127,11 @@ Owner lock path is derived solely from a validated generated attempt ID. Recover
 never waits on an owned attempt or assumes an elapsed deadline proves owner loss.
 No automatic retry. Explicit retry of uncertain work requires a displayed unresolved
 effects digest and confirmed acknowledgement; existing active owners still block it.
+
+show projects ownerless active attempts as uncertain without rewriting the snapshot,
+and exposes unresolved_effects_digest. Explicit reconcile persists that uncertainty
+or attaches matching evidence in one transaction. Failed attachment never consumes
+another call. A terminal evidence conflict cannot change the saved terminal decision.
 
 ## Evidence and rejection escalation
 

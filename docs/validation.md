@@ -190,3 +190,28 @@ Reported usage: 12,565 input tokens, 668 output tokens, 13,233 total tokens, and
 18.822 seconds for the agent invocation. This verifies the Windows live-account
 planning path for this example, not project-building ability, live Linux behavior
 or token savings. Raw account evidence and generated trial data remain private.
+
+
+## Execution Contracts Checkpoint (spec003)
+
+Native Windows Python 3.14: full offline suite ran 125 tests, 124 passed and one
+POSIX-only skip. The 30 execution tests include fresh preparation, schema upgrade,
+permission matrices, JSON CLI, shared usage, cancellation, lost writes, exact-result
+fixture reviews, threshold decisions, uncertain retries and stale/conflicting evidence.
+A snapshot-size regression also verifies the exact written Unicode encoding/indentation bound.
+Separate native processes competed for the last Codex call across planning/execution
+and across two runs; only one reservation succeeded in each scenario.
+
+The installed wheel passed its complete offline demo and CLI help with site packages
+disabled, without MCP or Spec Kit and without importing repository source. The first
+installed demo in the synced workspace stopped at Windows os.replace with access
+denied. Its partial output was preserved. A fresh demo in native temporary storage
+passed. This is filesystem-specific evidence, not proof of the exact locking cause;
+synced/multi-host storage is not a supported concurrent-state boundary. No automatic
+retry or allowance refund was introduced to mask the error.
+
+No real agent processes, builder workspaces, accepted Git commits, independent
+supervisor, parallel scheduler or project-building completion are established by
+these fixture results. Real executor registration remains unavailable. Existing
+investigation and planning regression tests passed. Native CI for this execution
+checkpoint remains pending until its committed revision is tested.

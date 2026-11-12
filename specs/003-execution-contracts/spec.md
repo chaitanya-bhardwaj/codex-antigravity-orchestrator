@@ -2,7 +2,7 @@
 
 **Feature Branch**: `main`
 **Created**: 2026-11-12
-**Status**: Draft specification; not implemented
+**Status**: Execution contracts implemented with deterministic fixtures; native release checks tracked in tasks.md. Real project building remains unavailable.
 **Input**: Start spec003 after approved project planning: turn an approved plan into tracked tasks, enforce permissions and call allowances, and preserve interrupted attempts.
 
 ## User Scenarios & Testing *(mandatory)*

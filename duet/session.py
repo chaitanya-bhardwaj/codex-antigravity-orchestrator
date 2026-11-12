@@ -1,7 +1,7 @@
 """Shared session operations and cumulative agent accounting; caller holds session.lock."""
 import copy
 import math
-from .planning.models import PlanningError, fail, fields, identifier, integer, digest
+from .planning.models import PlanningError, fail, integer
 
 
 def replay(state, operation, request_digest):
