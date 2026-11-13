@@ -236,3 +236,26 @@ https://github.com/chaitanya-bhardwaj/codex-antigravity-orchestrator/actions/run
 All34 execution-contract tasks are complete for their fixture-only scope. Earlier
 pending statements above record intermediate checkpoints. This final result adds no
 claim of real builders, full OS isolation, project correctness or token savings.
+
+## Spec004 foundation checkpoint, 2026-11-13
+
+The first workspace checkpoint adds schema-3 backup/upgrade and validation, raw
+selected-file and pure-approval helpers, repository receipt/root ownership primitives,
+task exclusion and controlled read-only main-repository inspection. Public workspace
+lifecycle controls and all Git mutation forms remain unavailable at this checkpoint.
+Tasks T001-T004 are complete; subsequent foundation and lifecycle tasks remain open.
+
+Native Windows, Python 3.14, project virtual environment: 140 tests ran, 139 passed,
+one POSIX-only test skipped. The 14 workspace tests use disposable actual Git
+repositories and a fixed separate-process contender. They cover backup failure and
+conflict, preservation of approvals/usage through later execution preparation,
+receipt exclusion after native lock release, terminal history protection, copied
+root/unknown-entry refusal, bidirectional task exclusion and initial controlled Git
+inspection against unsafe configuration. No live agent or remote repository operation
+is part of these tests. Full hostile-profile, interruption and Linux evidence remain
+pending; passing this foundation does not complete FR-018 or SC-006.
+
+An earlier system-interpreter run had four MCP import errors from an incompatible
+installed MCP package. The existing project environment has pinned MCP 2.3.0; the
+full rerun above passed there. No dependency or regression test was weakened to
+accommodate the unrelated system installation.

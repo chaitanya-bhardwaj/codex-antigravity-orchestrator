@@ -37,7 +37,8 @@ def git(project, *args):
         raise PlanningError('tool_unavailable', 'Git is unavailable or did not complete') from exc
 
 
-def inspect_source(project, selected_files):
+def read_selected_files(project, selected_files):
+    """Read bounded raw context without querying Git or granting execution authority."""
     root = Path(project)
     if not root.is_dir() or str(root.resolve()) != project:
         fail('scope_unavailable', 'Project directory is unavailable or changed')
@@ -71,6 +72,12 @@ def inspect_source(project, selected_files):
             if isinstance(exc, PlanningError):
                 raise
             raise PlanningError('scope_unavailable', 'A selected source is unsafe, inaccessible or not UTF-8') from exc
+    return files
+
+
+def inspect_source(project, selected_files):
+    files = read_selected_files(project, selected_files)
+    root = Path(project)
     repository = {'root': None, 'head': None, 'dirty': None, 'available': True}
     try:
         code, git_root = git(root, 'rev-parse', '--show-toplevel')

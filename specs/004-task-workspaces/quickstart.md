@@ -4,6 +4,13 @@
 research probe is recorded in [research.md](research.md); it is not this service.
 No live agent or remote repository access is needed or authorized.
 
+## Foundation checkpoint
+
+Schema-3 storage/upgrade, pure approval checking, bounded ownership records and
+controlled main-repository inspection have initial native Windows tests. No workspace
+CLI or Git mutation is enabled at this checkpoint. Complete Git-write process proof,
+create/capture/reconcile/remove controls and their full native matrix remain pending.
+
 ## Prerequisites
 
 Use a native local unsynced filesystem, Git with the required capability checks,

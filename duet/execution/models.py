@@ -9,6 +9,24 @@ ACTIVE = ('reserved', 'running', 'returned')
 TERMINAL = ('validated', 'failed')
 
 
+def approved(state, run, observed_context):
+    """Pure authority check; the caller supplies its trusted source observation."""
+    from ..planning.models import content
+    approval = state['plan_approval']
+    if not approval:
+        fail('plan_approval_required', 'Approve the current project plan first')
+    if approval['digest'] != digest(content(state)):
+        fail('stale_approval', 'Approved plan changed')
+    if state['settings']['permissions']['read'] != 'allow':
+        fail('capability_unavailable', 'Scoped context read unavailable')
+    if observed_context != state['source_context']:
+        fail('stale_context', 'Selected source changed')
+    if run and (run['approval_id'] != approval['approval_id'] or run['approved_digest'] != approval['digest']
+                or run['settings_digest'] != digest(state['settings'])
+                or run['context_digest'] != digest(observed_context)):
+        fail('stale_approval', 'Run belongs to an earlier approved plan/settings')
+
+
 def sha(value):
     if not isinstance(value, str) or re.fullmatch('[a-f0-9]{64}', value) is None:
         fail('invalid_input', 'Expected a SHA-256 identity')

@@ -27,13 +27,14 @@ def read_json(path, limit=MAX_STATE):
 
 def validate(value):
     try:
-        if not isinstance(value, dict) or value.get('schema_version') not in (1, 2) or type(value['schema_version']) is not int:
+        if not isinstance(value, dict) or value.get('schema_version') not in (1, 2, 3) or type(value['schema_version']) is not int:
             raise PlanningError('unsupported_schema', 'Unsupported planning snapshot schema')
         fields(value, ('schema_version', 'session_id', 'project_id', 'state_version', 'plan_revision',
                        'brief', 'project_root', 'project_kind', 'selected_files', 'settings', 'source_context',
                        'planning_consent', 'plan', 'answers', 'attempts', 'usage', 'retired_ids',
                        'plan_approval', 'approval_history', 'operations', 'events', 'created_at',
-                       *(('execution',) if value['schema_version'] == 2 else ())))
+                       *(('execution',) if value['schema_version'] >= 2 else ()),
+                       *(('workspace_state',) if value['schema_version'] == 3 else ())))
         integer(value['state_version'], 0, 1000000)
         integer(value['plan_revision'], 0, 1000000)
         for key in ('session_id', 'project_id'):
@@ -67,9 +68,12 @@ def validate(value):
                 raise ValueError('Invalid attempt ownership')
             if attempt['status'] not in ('reserved', 'running', 'completed', 'completed-stale', 'failed', 'uncertain'):
                 raise ValueError('Invalid attempt status')
-        if value['schema_version'] == 2:
+        if value['schema_version'] >= 2:
             from ..execution.models import validate_execution
             validate_execution(value)
+        if value['schema_version'] == 3:
+            from ..workspaces.models import validate_workspaces
+            validate_workspaces(value)
         from ..session import validate_accounting
         validate_accounting(value)
         approval = value['plan_approval']
@@ -124,7 +128,7 @@ class Store:
 
     def upgrade(self, state):
         """Called under session.lock, before the single upgraded snapshot save."""
-        if state['schema_version'] == 2:
+        if state['schema_version'] in (2, 3):
             return
         original = self.path.read_bytes()
         backup = self.root / 'state.schema1.backup.json'
@@ -135,6 +139,22 @@ class Store:
             atomic_bytes(backup, original)
         state['schema_version'] = 2
         state['execution'] = {'runs': {}, 'actions': {}, 'attempts': {}}
+
+    def upgrade_workspaces(self, state):
+        """Caller holds session.lock; backup precedes the single schema-3 save."""
+        if state['schema_version'] == 3:
+            return
+        if state['schema_version'] != 2:
+            raise PlanningError('invalid_state', 'Workspace creation needs an execution run')
+        original = self.path.read_bytes()
+        backup = self.root / 'state.schema2.backup.json'
+        if backup.exists():
+            if backup.read_bytes() != original:
+                raise PlanningError('upgrade_conflict', 'Schema backup differs; preserve for inspection')
+        else:
+            atomic_bytes(backup, original)
+        state['schema_version'] = 3
+        state['workspace_state'] = {'records': {}, 'candidates': {}, 'mutations': {}}
 
 
 def atomic_bytes(path, raw):

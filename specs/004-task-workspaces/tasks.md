@@ -2,7 +2,8 @@
 
 **Input**: [spec.md](spec.md), [plan.md](plan.md), [research.md](research.md),
 [data-model.md](data-model.md), [CLI contract](contracts/workspace-cli.md).
-**Status**: Proposed implementation work; all tasks remain unchecked.
+**Status**: Implementation in progress. Setup and schema compatibility are implemented;
+Git writes, complete lifecycle controls and integrated/native proof remain pending.
 **Tests**: Required by FR-018. Write the relevant regression/failure cases before
 their implementation; tests use only disposable repositories and deterministic edits.
 **Organization**: Shared setup/foundation, four user stories, final integrated proof.
@@ -10,16 +11,16 @@ Paths below are repository-relative. Git worktrees are not OS sandboxes.
 
 ## Phase 1: Setup
 
-- [ ] T001 Create the WorkspaceService package boundary in duet/workspaces/__init__.py and duet/workspaces/service.py, preserving investigation behavior, existing model choices and fixture-only execution registration; add no Python runtime dependency. (FR-012/017)
-- [ ] T002 Add disposable committed-repository, approved-run, sentinel-file and two-independent-task setup in tests/test_workspaces.py and fixed data under tests/fixtures/workspaces/; record original source/index/branch identities and usage before any workspace operation. (FR-003/018)
+- [X] T001 Create the WorkspaceService package boundary in duet/workspaces/__init__.py and duet/workspaces/service.py, preserving investigation behavior, existing model choices and fixture-only execution registration; add no Python runtime dependency. (FR-012/017)
+- [X] T002 Add disposable committed-repository, approved-run, sentinel-file and two-independent-task setup in tests/test_workspaces.py and fixed data under tests/fixtures/workspaces/; record original source/index/branch identities and usage before any workspace operation. (FR-003/018)
 
 ## Phase 2: Shared Foundation
 
 Complete this phase before implementing story controls. Keep Git mutations outside
 agent dispatch and out of long session-lock callbacks.
 
-- [ ] T003 Add schema compatibility/write-failure tests in tests/test_workspaces.py and tests/test_planning.py: schema-1/2 reads, conflict-safe original-byte backup, explicit 2->3 upgrade, unknown/corrupt-state preservation, and later planning/execution mutations preserving schema 3, approvals, IDs, journals and usage. (FR-006/017)
-- [ ] T004 Implement schema-3 workspace_state records/candidates/mutations validation and upgrade in duet/planning/store.py and duet/workspaces/models.py; preserve state.schema2.backup.json and prior schema-1 backup, never silently downgrade/reset execution, and validate separate Git object_format sha1/sha256 with a "full 40/64-character lowercase hexadecimal ID" and required object type rather than execution.models.sha. (FR-006/017)
+- [X] T003 Add schema compatibility/write-failure tests in tests/test_workspaces.py and tests/test_planning.py: schema-1/2 reads, conflict-safe original-byte backup, explicit 2->3 upgrade, unknown/corrupt-state preservation, and later planning/execution mutations preserving schema 3, approvals, IDs, journals and usage. (FR-006/017)
+- [X] T004 Implement schema-3 workspace_state records/candidates/mutations validation and upgrade in duet/planning/store.py and duet/workspaces/models.py; preserve state.schema2.backup.json and prior schema-1 backup, never silently downgrade/reset execution, and validate separate Git object_format sha1/sha256 with a "full 40/64-character lowercase hexadecimal ID" and required object type rather than execution.models.sha. (FR-006/017)
 - [ ] T005 Implement strict policy/record/journal validators in duet/workspaces/models.py: generated UUID-hex identities, immutable ownership/base/candidate links, documented lifecycle/status enums, candidate_commits "ask/allow/deny, default ask", edit paths present in base, new paths absent and delete paths a subset of edit paths; enforce "Up to 32 unique paths in the combined union, each at most 512 UTF-8 bytes", "4 MiB exact serialized session size and 1,024 global control operations", "32 workspace records, 256 candidates and 256 mutation records" without pruning history. (FR-002/005/007/011/017) Apply contracts/ownership-protocol.md root/repository/receipt schemas and bounds: immutable root header <=4 KiB, 1,024 root slots <=8 KiB each, and 1,024 repository receipts <=16 KiB each; root headers never grant task authority.
 - [ ] T006 Add controlled-runner and read-only preflight tests in tests/test_workspaces.py for capability mismatch, malformed/oversized output, actual binary content, inherited Git environment, malicious hooks/filter/fsmonitor/signing/network traps and every initially unsupported repository/configuration type; assert no program trap, source edit or ref mutation on refusal. (FR-004/008/016; SC-004) Use contracts/git-profile.md as the exact truth table; trap any workspace call through the old planning Git/source-approval helper, including preview and stale teardown, and verify system/global attribute suppression.
 - [ ] T007 Implement the bounded native argv-only Git adapter and repository inventory in duet/workspaces/git.py using the controlled profile, no shell/aliases, disabled automation, no lazy fetch/protocol access, literal paths and strict output parsing. Enforce "5,000 tracked files, 8 MiB per file, 128 MiB total", "Inventory output <=4 MiB; blob output <=8 MiB", "generic diagnostics <=64 KiB", "Each Git process <=30 seconds" and "120-second total deadline" per mutation; reject incomplete inventories rather than report clean. (FR-004/008/016) Implement workspace-git-v1 exact prefix/environment/override and typed-command tables from contracts/git-profile.md; no additional form is admitted implicitly.

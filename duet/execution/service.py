@@ -19,18 +19,13 @@ class ExecutionService(PlanningService):
                 'result': result, 'limitations': ['Real executor unavailable', 'Trusted local state; no OS isolation']}
 
     def _approved(self, state, run=None):
-        approval = state['plan_approval']
-        if not approval:
+        from .models import approved
+        # Preserve the established error ordering before performing source reads.
+        if not state['plan_approval']:
             fail('plan_approval_required', 'Approve the current project plan first')
-        if approval['digest'] != digest(content(state)):
-            fail('stale_approval', 'Approved plan changed')
         if state['settings']['permissions']['read'] != 'allow':
             fail('capability_unavailable', 'Scoped context read unavailable')
-        if inspect_source(state['project_root'], state['selected_files']) != state['source_context']:
-            fail('stale_context', 'Selected source changed')
-        if run and (run['approval_id'] != approval['approval_id'] or run['approved_digest'] != approval['digest']
-                    or run['settings_digest'] != digest(state['settings'])):
-            fail('stale_approval', 'Run belongs to an earlier approved plan/settings')
+        approved(state, run, inspect_source(state['project_root'], state['selected_files']))
 
     def _preview(self, state, value):
         self._approved(state)
@@ -185,6 +180,8 @@ class ExecutionService(PlanningService):
                 action = self._action(state, request['action_id'])
                 run = self._run(state, action['run_id'])
                 task = self._task(run, action['task_id'])
+                from ..workspaces.models import task_exclusion
+                task_exclusion(state, run['id'], task['id'])
                 self._approved(state, run)
                 blockers = self._task_blockers(run, task)
                 if blockers:
