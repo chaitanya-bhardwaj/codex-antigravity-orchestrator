@@ -64,14 +64,25 @@ copy-and-paste commands masquerading as a working feature.
 - Agent dispatch versus workspace mutation exclusion, and two distinct sessions
   contending on the same repository despite different work roots. At most one owns
   the shared mutation boundary; rejected requests change no source files/task refs.
+- Cross-session owner loss: retain a common-directory nonterminal receipt, simulate
+  missing process cleanup evidence or a missing originating session, then attempt
+  mutation from a third session/different root. The free OS lock must NOT permit it.
+  Test session-terminal/receipt-pending failure and only proof-backed finalization.
+- Root ownership: race two repositories initializing one root; reject copied or
+  replaced headers, nonterminal/missing creator receipts, mismatched slot records
+  and unknown root entries. Headers alone never authorize workspace adoption.
 - Starting-root/subdirectory ambiguity, moved sessions, symlinks/junctions, replaced
   paths, case collisions, reserved filenames, missing tools, oversized inventories,
   partial/shallow/sparse/submodule/filter repositories and incompatible conversions.
 - Malicious post-checkout/reference-transaction hooks, configured filter/fsmonitor/
   signing helpers and network traps never run under the supported Git profile.
   Reject unsupported configuration instead of silently installing/fetching/repairing.
+  Use the exact [Git profile](contracts/git-profile.md), including source approval
+  queries; instrument the old Git helper to fail if WorkspaceService calls it.
 - Lost stdout/state writes after actual Git effects, external ref/index edits,
   expired owners, byte mismatches, terminal late replies and conflicting old operations.
+  Verify the [two-store ownership protocol](contracts/ownership-protocol.md) at
+  every save ordering boundary, not only during a happy-path native lock test.
 - Native Windows/Linux Python 3.11/3.13 full suites, installed wheel without optional
   MCP/Spec Kit, unchanged investigation behavior and honest skips/limitations.
 

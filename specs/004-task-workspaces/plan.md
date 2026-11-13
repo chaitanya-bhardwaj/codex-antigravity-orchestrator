@@ -12,8 +12,9 @@ working directory. Unreviewed candidate commits identify the exact captured cont
 
 Extend the shared session to schema 3 with a workspace namespace. Save a bounded
 operation intent before Git mutation and verify actual resources before attaching
-its result. Coordinate all sessions through the same repository-common lock, then
-workspace ownership, then short session transactions. No Git mutation waits under
+its result. Durable repository-wide mutation receipts preserve exclusion after owner
+loss; all sessions inspect them before mutation. Coordinate through repository,
+work-root, workspace and then short session locks. No Git mutation waits under
 session.lock. Existing agent dispatch must respect active/uncertain workspace operations.
 
 Use controlled Git plumbing and a private candidate index. Read exact allowed file
@@ -73,6 +74,8 @@ specs/004-task-workspaces/
   research.md
   data-model.md
   contracts/workspace-cli.md
+  contracts/git-profile.md
+  contracts/ownership-protocol.md
   quickstart.md
 ```
 
@@ -90,6 +93,8 @@ duet/workspaces/
   fixtures.py       # disposable actual-file demonstration, no model calls
 duet/planning/store.py  # schema 1/2/3 validation and upgrade preservation
 duet/execution/service.py # reject conflicting workspace ownership during dispatch
+duet/execution/models.py  # shared pure approval checks
+duet/planning/service.py  # reusable raw-file reader, preserving existing defaults
 tests/test_workspaces.py
 tests/test_workspace_cli.py
 tests/fixtures/workspaces/ # data and fixed contention workers only
@@ -102,8 +107,12 @@ Keep workspace operations out of the agent-attempt maps and reservation helpers.
 
 1. Test schema evolution and workspace/agent mutual exclusion. Preserve schema-1/2
    state and cumulative usage, including later execution.prepare on schema 3.
+   Add immutable work-root identity and durable repository receipts before relying
+   on native lock release as a concurrency signal.
 2. Implement the controlled Git runner/read-only capability inventory; reject unsafe
-   or unsupported configurations before creation. Test hooks/filters/network traps.
+   or unsupported configurations before creation. Use its profile even for source
+   approval inspection; never delegate workspace queries to the old Git helper.
+   Test hooks/filters/network traps. Exact forms are in contracts/git-profile.md.
 3. Add workspace preview/create, repository-wide locking and preparation recovery.
 4. Add bounded inspection, exact candidate preview/capture and post-CAS recovery.
 5. Add conservative clean removal, stale-run teardown and registration recovery.
@@ -120,3 +129,8 @@ No constitution violations. Two authorities necessarily exist: local session sta
 and Git's object/ref/worktree database. A durable intent and reconciliation model
 acknowledge that gap instead of pretending a session lock makes Git transactional.
 Do not replace this with an exactly-once or full filesystem-isolation claim.
+
+The exact root-header/slot schema and durable shared-receipt ordering are defined
+in [ownership-protocol.md](contracts/ownership-protocol.md). A lock disappearing or
+a process timeout cannot authorize clearing a receipt. Missing conclusive proof
+blocks the repository for manual attention instead of launching replacement work.

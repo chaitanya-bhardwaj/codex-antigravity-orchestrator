@@ -46,6 +46,12 @@ and IDs. Invalid or previously occupied identifiers fail; no user-supplied Git r
 or arbitrary path is a mutation target. The full policy/types are defined in
 [data-model.md](../data-model.md).
 
+Read-only preview binds the observed root state (empty or root_id/header digest)
+and repository identity. Expose root_id and repository_token in relevant results;
+never accept them as caller authority. Full proof and receipt ordering are in
+[ownership-protocol.md](ownership-protocol.md); command/config forms are fixed in
+[git-profile.md](git-profile.md), including approval inspection's Git queries.
+
 ## Authority and permission semantics
 
 Create/capture require ExecutionService's exact current run approval/source/settings
@@ -75,14 +81,17 @@ content or renew execution authority. Original source edits remain untouched.
    clean committed base, approved source bytes and supported checkout configuration.
    Refuse source/session/work_root overlap and unsupported automation.
 2. Validate confirmation and current version before allocating new coordination
-   metadata. Acquire repository -> workspace -> session ownership; recheck all
+   metadata. Acquire repository -> root -> workspace -> session ownership; recheck all
    preconditions. Save exact pending intent/exclusion in the shared snapshot.
-3. Release session.lock, perform only the allowlisted bounded Git phase, and write
+3. Release session.lock, durably persist the common-directory mutation receipt, then
+   perform only the allowlisted bounded Git phase and write
    private evidence. Retain repository/workspace ownership across mutation.
 4. Attach verified effects under session.lock by immutable operation/resource
    identity. Unrelated state-version advances do not discard valid evidence; stale
    approval blocks future use without erasing what Git actually did.
-5. Release owners. Unknown outcomes/timeouts retain evidence and mutation exclusion.
+5. Finalize the repository receipt only after matching durable session result and
+   verified process cleanup. Release owners. Unknown outcomes/timeouts retain
+   cross-session evidence and mutation exclusion even when the native lock is free.
    Neither repeat requests nor a missing process result grant another execution.
 
 Create uses a new task ref at the pinned full base, locked no-checkout worktree,
@@ -110,14 +119,21 @@ Additional typed codes:
 - exit 3: stale_state/context/approval, plan_approval_required, permission_required/
   denied, dependency_waiting, workspace_dirty, workspace_staged, unsupported_repository,
   capability_unavailable, ownership_mismatch, task_terminal.
-- exit 4: session_busy, repository_busy, workspace_busy, operation_conflict,
+- exit 4: session_busy, repository_busy, root_busy, workspace_busy, operation_conflict,
   resource_conflict, workspace_exists.
-- exit 5: workspace_uncertain, git_failed, deadline_exceeded, evidence_conflict.
+- exit 5: workspace_uncertain, repository_uncertain, git_failed, deadline_exceeded, evidence_conflict.
 - exit 6: invalid_state, unsupported_schema, upgrade_conflict.
 
 Only busy control failures are retryable. This never authorizes repeating an
 uncertain Git phase. All responses report real_builder_available=false and
 project_execution_complete=false; a saved candidate always has review_status=unreviewed.
+
+repository_uncertain identifies the blocking repository token/session/operation and
+process-proof availability without reading arbitrary foreign source/config contents.
+Only reconciliation through the originating verified session can finalize its
+receipt. A missing session is a blocker, not permission for another session to clear
+it. There is no take-over/force-clear command. Read-only show/inspect report the blocker
+without claiming that an unowned or partially initialized root is safe to reuse.
 
 ## Demo bootstrap exception
 

@@ -1,5 +1,9 @@
 # Workspace Data Model
 
+Normative detail contracts: [ownership/recovery](contracts/ownership-protocol.md)
+and [controlled Git profile](contracts/git-profile.md). These supplement the records
+below; a native lock without the durable repository receipts is insufficient.
+
 Proposed storage schema 3; no workspace implementation exists yet. Duet digests use
 canonical digest version 1. Git object IDs are separate typed values: object_format
 sha1/sha256 plus a full 40/64-character lowercase hexadecimal ID, verified as the
@@ -24,7 +28,7 @@ and creation intent commit together, before external Git mutation.
 
 Fields: canonical project_root, common_git_dir, original_git_dir, starting_ref,
 base_commit, object_format, git_executable_identity, profile_version and
-configuration_digest. Compare canonical locations and actual registration on every
+configuration_digest, plus the immutable repository_id when initialized. Compare canonical locations and actual registration on every
 mutation; pathname equality alone is not ownership. Starting project must be the
 main repository top level, with a normal .git directory and an attached local branch.
 
@@ -73,6 +77,12 @@ task_ref, work_root, path, worktree_git_dir, registration_digest, ownership_dige
 created_operation_id, created_at, lifecycle, candidate_ids, active_mutation_id,
 last_known_index_digest and blockers. At most one nonremoved workspace per run/task.
 Each work_root is a dedicated empty or previously validated Duet-owned root.
+
+Persist root_id, root_header_digest and root_directory_identity in each workspace
+record, and root/repository identity in its external slot proof. The versioned
+.duet-root.json, namespace rules, cross-repository root lock, exclusive initialization
+and copied-header rejection are defined in ownership-protocol.md. Root metadata alone
+never authorizes adopting a task worktree or deleting content.
 
 Paths/refs are derived, never arbitrary mutation targets: work_root/w-<workspace_id>
 and refs/heads/duet/<session_id>/<workspace_id>. Existing destination/ref is a conflict,
@@ -132,14 +142,21 @@ optional expected_tree/commit, result_digest, completed_at and reason. Shared se
 operations points to this record and its final response. Pending responses never
 authorize replaying Git commands. Reconciliation is a new explicit control request.
 
+Also bind repository_token, repository_id, root_id and process_evidence. Before Git
+effects, create the matching durable common-directory mutation receipt. Every session
+checks all nonterminal receipts, including foreign sessions/different work roots;
+lost native ownership does not release this logical exclusion. Terminal session
+attachment precedes terminal repository receipt finalization. Reconciliation must
+verify both metadata stores and stopped-process evidence, not merely acquire a lock.
+
 Statuses: pending/running/completed/no_change/failed/uncertain. Failed means a verified
 known outcome, not an assumption from process exit status. Track phases before and
 after registration, materialization, object creation, ref CAS, index synchronization,
 unlock and removal. Large artifacts live privately under workspace-operations/<id>/;
 store only bounded identities/summaries in the session. No raw credentials/config logs.
 
-Lock order: verified common_git_dir/duet-workspaces.lock -> per-workspace owner lock
-outside task sources -> session.lock. Confirm authority before creating a new
+Lock order: verified common_git_dir/duet-workspaces.lock -> work_root/.duet-root.lock
+-> per-workspace owner lock outside task sources -> session.lock. Confirm authority before creating a new
 coordination namespace; then recheck under locks. Internal coordination files are
 not a promise of zero filesystem writes on failed races; no project file/ref mutation
 may occur after failed authority. Never hold session.lock across a mutating Git process.
@@ -158,6 +175,11 @@ intent/resource/evidence identities. It launches no agent and does not retry ext
 Git mutations. Fully matching completed effects attach once. Conflicts retain
 uncertainty and files. A created branch without sufficient worktree ownership proof
 is a partial resource, not a workspace to adopt or force-delete.
+
+Its own bounded coordination metadata may be finalized only with matching journal,
+repository receipt, actual resources and conclusive process cleanup evidence. A
+missing session/unknown child process leaves repository_uncertain for every session.
+No force-clear marker or missing-PID assumption is allowed.
 
 For capture, the owned ref at the expected new commit establishes publication;
 verify parent/tree and index-sync phase before ready. If the ref stayed at the old
@@ -188,6 +210,11 @@ repositories rather than partially checking them. At most 32 changed paths and
 128 MiB captured bytes per operation. Inventory output <=4 MiB; blob output <=8 MiB;
 generic diagnostics <=64 KiB. Each Git process <=30 seconds; a mutation has a
 120-second total deadline. Timeouts preserve potential effects, never imply rollback.
+
+Additional shared-control bounds: 1,024 repository receipts of at most 16 KiB each;
+work-root header <=4 KiB, at most 1,024 root slots of <=8 KiB each. Retain terminal
+records; refuse quota exhaustion without pruning/reset. These limits do not increase
+the 4 MiB session snapshot quota or confer additional agent allowance.
 
 Use local native filesystems and one trusted local user. Duet locks coordinate
 cooperating controls; they do not exclude arbitrary external editors/Git processes,

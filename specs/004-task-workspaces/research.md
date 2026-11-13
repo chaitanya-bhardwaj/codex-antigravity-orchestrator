@@ -22,7 +22,7 @@ all storage to a database is not required for this bounded feature.
 ## Repository ownership and journal
 
 **Decision**: Coordinate through a fixed native FileLock in the verified Git common
-directory. All Duet sessions use repository -> workspace -> session lock order.
+directory. All Duet sessions use repository -> root -> workspace -> session lock order.
 Persist a pending exact intent, release session.lock, mutate Git, then attach proof.
 An interrupted intent blocks overlapping operations until explicit reconciliation.
 
@@ -112,3 +112,15 @@ incorporated in data-model.md and the control contract.
 DevRelay community tools were unavailable; no DEV consensus is claimed. Official
 Git sources above support command semantics; the repository's requirements determine
 the chosen boundaries. No unresolved design choice requires new product permission.
+
+
+## Post-analysis design corrections
+
+The first task analysis found one high-priority cross-session recovery gap and two
+medium specification gaps. They were corrected with explicit user authorization.
+contracts/ownership-protocol.md now makes repository receipts durable across sessions,
+requires stopped-process proof and defines root header/creator/slot provenance.
+contracts/git-profile.md fixes exact command/environment/configuration forms and
+routes approval inspection through the same profile instead of the older Git helper.
+The local Git accepted the required global flag prefix in a read-only --version check.
+This is not native enforcement proof; corresponding implementation tests are required.
