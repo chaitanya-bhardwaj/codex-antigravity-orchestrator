@@ -1,4 +1,5 @@
 import asyncio
+import base64
 import contextlib
 import hashlib
 import json
@@ -8,6 +9,7 @@ import signal
 import subprocess
 import sys
 import time
+import uuid
 
 from .platform import WindowsJob, validate_windows_command
 
@@ -57,7 +59,7 @@ class Capture(asyncio.SubprocessProtocol):
 
 
 async def run_process(argv, directory, log, timeout, *, stdin=None, env=None,
-                      output_limit=4_000_000, memory_mb=None):
+                      output_limit=4_000_000, memory_mb=None, require_process_proof=False):
     """React to subprocess and pipe callbacks without task-status polling."""
     log = Path(log)
     log.parent.mkdir(parents=True, exist_ok=True)
@@ -70,9 +72,16 @@ async def run_process(argv, directory, log, timeout, *, stdin=None, env=None,
     options = {"start_new_session": True} if os.name != "nt" else {
         "creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}
     job = WindowsJob(memory_mb=memory_mb) if os.name == "nt" else None
+    owner_nonce = uuid.uuid4().hex if require_process_proof else None
+    if isinstance(stdin, bytes) and len(stdin) > 8 * 1024 * 1024:
+        if job is not None:
+            job.close()
+        raise ProcessFailure('binary process input exceeds its bound')
     if job is not None:
-        stdin = json.dumps({"argv": argv, "stdin": stdin}) + "\n"
-        if len(stdin.encode()) > 1_000_000:
+        binary = isinstance(stdin, bytes)
+        payload = ({'stdin_base64': base64.b64encode(stdin).decode('ascii')} if binary else {'stdin': stdin})
+        stdin = json.dumps({"argv": argv, **payload}) + "\n"
+        if len(stdin.encode()) > (12_000_000 if binary else 1_000_000):
             job.close()
             raise ProcessFailure("Windows launch payload exceeds its bound")
         # A Windows venv redirector can spawn Python before Job assignment. Gate
@@ -82,7 +91,10 @@ async def run_process(argv, directory, log, timeout, *, stdin=None, env=None,
 
     def terminate(transport):
         if job is not None:
-            job.close()
+            if require_process_proof:
+                job.terminate()
+            else:
+                job.close()
         elif transport is not None:
             with contextlib.suppress(ProcessLookupError):
                 os.killpg(transport.get_pid(), signal.SIGKILL)
@@ -102,12 +114,27 @@ async def run_process(argv, directory, log, timeout, *, stdin=None, env=None,
                     job.assign(transport.get_pid())
                 if stdin is not None:
                     pipe = transport.get_pipe_transport(0)
-                    pipe.write(stdin.encode("utf-8"))
+                    pipe.write(stdin if isinstance(stdin, bytes) else stdin.encode("utf-8"))
                     pipe.close()
                 await asyncio.shield(protocol.closed)
             if protocol.error is not None:
                 raise protocol.error
             result = {"exit": transport.get_returncode(), "seconds": round(time.monotonic() - started, 3)}
+            if require_process_proof:
+                if job is not None:
+                    if not job.is_empty():
+                        raise ProcessFailure('owned Job still has processes; stopped proof unavailable')
+                    mechanism = 'windows-job-empty'
+                else:
+                    try:
+                        os.killpg(transport.get_pid(), 0)
+                    except ProcessLookupError:
+                        pass
+                    else:
+                        raise ProcessFailure('owned process group remains; stopped proof unavailable')
+                    mechanism = 'posix-group-absent'
+                result['process_proof'] = {'stopped': True, 'mechanism': mechanism,
+                    'owner_nonce': owner_nonce, 'native_identity': transport.get_pid()}
             for fd, name in ((1, "stdout"), (2, "stderr")):
                 raw = bytes(protocol.chunks[fd])
                 result[name] = raw.decode("utf-8", "replace")

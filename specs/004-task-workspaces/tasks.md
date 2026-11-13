@@ -4,6 +4,9 @@
 [data-model.md](data-model.md), [CLI contract](contracts/workspace-cli.md).
 **Status**: Implementation in progress. Setup and schema compatibility are implemented;
 Git writes, complete lifecycle controls and integrated/native proof remain pending.
+The native process runner additionally has initial binary-input/cleanup-evidence
+tests; T007/T008 remain open until that runner is wired into the complete Git-write
+profile and the durable session/repository mutation protocol.
 **Tests**: Required by FR-018. Write the relevant regression/failure cases before
 their implementation; tests use only disposable repositories and deterministic edits.
 **Organization**: Shared setup/foundation, four user stories, final integrated proof.

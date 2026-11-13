@@ -24,7 +24,8 @@ class WorkspaceFoundationTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
+        # Windows CI can supply an 8.3 temp alias; production ownership is canonical.
+        self.root = Path(self.temp.name).resolve()
         self.project = self.root / 'source'
         self.project.mkdir()
         fixture_source = Path(__file__).parent / 'fixtures/workspaces/main.py'

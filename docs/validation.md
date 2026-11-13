@@ -259,3 +259,29 @@ An earlier system-interpreter run had four MCP import errors from an incompatibl
 installed MCP package. The existing project environment has pinned MCP 2.3.0; the
 full rerun above passed there. No dependency or regression test was weakened to
 accommodate the unrelated system installation.
+
+### Native runner follow-up
+
+The shared runner now has opt-in stopped-process evidence and binary stdin. Existing
+callers keep their previous defaults. Binary input is bounded at 8 MiB and crosses
+the Windows pre-launch gate without UTF-8 conversion; legacy text payloads retain
+their 1 MB envelope. A successful opted-in call checks zero active processes in its
+still-owned Windows Job, or absence of its owned POSIX process group after cleanup.
+An unavailable/nonempty proof is a failure, not a successful stopped receipt. No
+proof survives owner loss automatically; durable workspace recovery still needs its
+own saved trusted evidence and must remain blocked when evidence is missing.
+
+Four new tests cover a byte-exact payload larger than 1 MiB, prelaunch input-bound
+refusal, a forced nonempty Windows Job and timeout without a success receipt.
+Native Windows Python 3.14: the full suite ran 144 tests, 143 passed and one POSIX
+test skipped; all 18 workspace/runner tests passed in a separate targeted run.
+
+The first foundation CI run 43411469594 passed both Linux jobs but failed both
+Windows jobs because fixture roots used an 8.3 temporary-path alias rather than
+the canonical paths required by ownership. Fixtures now resolve their temporary
+root before passing it to Duet; production identity checks were not weakened.
+The corrected native matrix result will be recorded after its run finishes.
+
+The Windows proof uses the documented Job accounting in
+[Microsoft's Job Objects reference](https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects).
+This is process cleanup evidence, not an OS sandbox or permission to run a builder.

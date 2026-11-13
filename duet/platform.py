@@ -129,6 +129,25 @@ class WindowsJob:
         if self.handle and not self.kernel.TerminateJobObject(self.handle, 125):
             raise self.ctypes.WinError(self.ctypes.get_last_error())
 
+    def is_empty(self):
+        """One kernel observation of this owned Job, not a PID/liveness inference."""
+        from ctypes import wintypes
+
+        class Accounting(self.ctypes.Structure):
+            _fields_ = [(name, self.ctypes.c_int64) for name in (
+                'TotalUserTime', 'TotalKernelTime', 'ThisPeriodTotalUserTime', 'ThisPeriodTotalKernelTime')]
+            _fields_ += [(name, wintypes.DWORD) for name in (
+                'TotalPageFaultCount', 'TotalProcesses', 'ActiveProcesses', 'TotalTerminatedProcesses')]
+
+        self.kernel.QueryInformationJobObject.argtypes = [wintypes.HANDLE, self.ctypes.c_int,
+            self.ctypes.c_void_p, wintypes.DWORD, self.ctypes.c_void_p]
+        self.kernel.QueryInformationJobObject.restype = wintypes.BOOL
+        value = Accounting()
+        if not self.handle or not self.kernel.QueryInformationJobObject(
+                self.handle, 1, self.ctypes.byref(value), self.ctypes.sizeof(value), None):
+            raise self.ctypes.WinError(self.ctypes.get_last_error())
+        return value.ActiveProcesses == 0
+
     def close(self):
         if self.handle:
             self.kernel.CloseHandle(self.handle)
