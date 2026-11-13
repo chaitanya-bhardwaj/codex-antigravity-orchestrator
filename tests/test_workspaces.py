@@ -545,6 +545,41 @@ class WorkspaceFoundationTests(unittest.TestCase):
         with patch('duet.workspaces.git.run_process', side_effect=ProcessFailure('fixture output cap')):
             self.code('capability_unavailable', lambda: GitRepository(self.project).__enter__())
 
+    def test_saved_workspace_rejects_profile_and_ownership_graph_tampering(self):
+        from duet.workspaces.models import policy
+        mutation = self.pending_mutation()
+        state = self.planning._current()
+        wid = mutation['workspace_id']
+        root = self.root / 'work'
+        normalized = policy({'work_root': str(root), 'edit_paths': ['main.py'], 'new_paths': [], 'delete_paths': []})
+        state['workspace_state']['mutations'][mutation['operation_id']]['policy_digest'] = digest(normalized)
+        repository = {'project_root': str(self.project), 'common_git_dir': str(self.project / '.git'),
+            'original_git_dir': str(self.project / '.git'), 'starting_ref': 'refs/heads/main',
+            'base_commit': self.original_head.decode(), 'object_format': 'sha1',
+            'git_executable_identity': 'a'*64, 'profile_version': 'workspace-git-v1',
+            'configuration_digest': 'b'*64, 'repository_id': mutation['repository_id']}
+        record = {'id': wid, 'session_id': state['session_id'], 'run_id': self.run_id, 'task_id': 'T1',
+            'repository': repository, 'policy': normalized, 'policy_digest': digest(normalized),
+            'authority_digest': self.authority(), 'base_commit': self.original_head.decode(),
+            'current_parent': self.original_head.decode(), 'task_ref': 'refs/heads/duet/' + state['session_id'] + '/' + wid,
+            'work_root': str(root), 'path': str(root / ('w-' + wid)),
+            'worktree_git_dir': str(self.project / '.git/worktrees' / ('w-' + wid)),
+            'registration_digest': 'c'*64, 'ownership_digest': 'd'*64,
+            'created_operation_id': mutation['operation_id'], 'created_at': mutation['started_at'],
+            'lifecycle': 'creating', 'candidate_ids': [], 'active_mutation_id': mutation['operation_id'],
+            'last_known_index_digest': 'e'*64, 'blockers': [], 'root_id': mutation['root_id'],
+            'root_header_digest': 'f'*64, 'root_directory_identity': {'device': 1, 'inode': 1}}
+        state['workspace_state']['records'][wid] = record
+        validate(state)  # Structural validity, deliberately no OS ownership claim.
+        for alter in (lambda r: r['repository'].update(profile_version='unknown'),
+                      lambda r: r['repository'].update(git_executable_identity='invalid'),
+                      lambda r: r['repository'].update(configuration_digest=True),
+                      lambda r: r.update(task_id='T2'), lambda r: r.update(root_id=uuid.uuid4().hex),
+                      lambda r: r.update(lifecycle='ready')):
+            bad = copy.deepcopy(state)
+            alter(bad['workspace_state']['records'][wid])
+            self.code('invalid_state', validate, bad)
+
 
 if __name__ == '__main__':
     unittest.main()

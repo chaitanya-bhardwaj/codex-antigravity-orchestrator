@@ -137,6 +137,15 @@ def validate_workspaces(state):
             'object_format', 'git_executable_identity', 'profile_version', 'configuration_digest', 'repository_id'))
         for key in ('project_root', 'common_git_dir', 'original_git_dir'):
             absolute(repository[key])
+        for key in ('git_executable_identity', 'configuration_digest'):
+            sha(repository[key])
+        if repository['profile_version'] != 'workspace-git-v1':
+            fail('invalid_state', 'Unsupported saved Git profile')
+        if not isinstance(repository['starting_ref'], str) or not repository['starting_ref'].startswith('refs/heads/'):
+            fail('invalid_state', 'Invalid saved starting ref')
+        if record['authority_digest'] != digest({'approval': run['approval_id'],
+                'plan': run['approved_digest'], 'manifest': run['manifest_digest']}):
+            fail('invalid_state', 'Workspace authority differs from its run')
         for key in ('base_commit', 'current_parent'):
             object_id(record[key], repository['object_format'])
         object_id(repository['base_commit'], repository['object_format'])
@@ -173,6 +182,10 @@ def validate_workspaces(state):
             mutation = mutations[record['active_mutation_id']]
             if mutation['workspace_id'] != wid or mutation['status'] in TERMINAL:
                 fail('invalid_state', 'Invalid workspace owner')
+        if record['lifecycle'] in ('creating', 'capturing', 'removing') and record['active_mutation_id'] is None:
+            fail('invalid_state', 'Transitional workspace has no mutation owner')
+        if record['lifecycle'] in ('ready', 'removed') and record['active_mutation_id'] is not None:
+            fail('invalid_state', 'Inactive workspace retains an active mutation owner')
     indexed = [cid for record in records.values() for cid in record['candidate_ids']]
     if sorted(indexed) != sorted(candidates):
         fail('invalid_state', 'Detached or duplicate candidate')
@@ -188,6 +201,9 @@ def validate_workspaces(state):
             fail('invalid_state', 'Invalid candidate ownership')
         for key in ('original_base', 'parent_commit', 'commit_id', 'tree_id'):
             object_id(candidate[key], record['repository']['object_format'])
+        mutation = mutations[candidate['operation_id']]
+        if mutation['kind'] != 'capture' or mutation['workspace_id'] != candidate['workspace_id']:
+            fail('invalid_state', 'Candidate does not belong to its capture mutation')
         sha(candidate['content_digest'])
         if (not isinstance(candidate['changed_paths'], list) or not 1 <= len(candidate['changed_paths']) <= 32
                 or len(set(candidate['changed_paths'])) != len(candidate['changed_paths'])):
@@ -213,6 +229,14 @@ def validate_workspaces(state):
         uuid_hex(mutation['root_id'])
         if mutation['task_id'] not in state['execution']['runs'][mutation['run_id']]['tasks']:
             fail('invalid_state', 'Invalid mutation task')
+        if mutation['workspace_id'] in records:
+            record = records[mutation['workspace_id']]
+            if any(mutation[k] != record[k] for k in ('run_id', 'task_id', 'root_id', 'policy_digest', 'authority_digest')):
+                fail('invalid_state', 'Mutation differs from its immutable workspace association')
+            if mutation['repository_id'] != record['repository']['repository_id']:
+                fail('invalid_state', 'Mutation belongs to another repository')
+        elif mutation['kind'] != 'create':
+            fail('invalid_state', 'Mutation refers to an unknown workspace')
         run = state['execution']['runs'][mutation['run_id']]
         if mutation['authority_digest'] != digest({'approval': run['approval_id'],
                 'plan': run['approved_digest'], 'manifest': run['manifest_digest']}):
@@ -244,6 +268,8 @@ def validate_workspaces(state):
             string(mutation['reason'], 128)
         if not isinstance(mutation['evidence_ids'], list) or len(mutation['evidence_ids']) > 256:
             fail('invalid_state', 'Invalid mutation evidence index')
+        if len(set(mutation['evidence_ids'])) != len(mutation['evidence_ids']):
+            fail('invalid_state', 'Duplicate cleanup evidence identities')
         for evidence_id in mutation['evidence_ids']:
             sha(evidence_id)
         if mutation['status'] in TERMINAL and (mutation['result_digest'] is None or mutation['completed_at'] is None):

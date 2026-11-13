@@ -315,3 +315,18 @@ artifact tampering and cross-store phase agreement. Public workspace commands,
 complete Git capability/profile coverage, candidate capture, full reconciliation,
 cleanup and the final installed/native journey remain unimplemented or unverified.
 This is internal foundation evidence, not completion of 004 or a real builder run.
+
+Commit 5eee0d7 passed native run 43431865459 in all four Windows/Linux Python
+3.11/3.13 jobs, each running 153 tests. Windows had one POSIX-only skip; Linux had
+two Windows-only skips. This includes actual journaled worktree materialization
+with executable hook traps, cross-process exclusion and cleanup-artifact integrity.
+https://github.com/chaitanya-bhardwaj/codex-antigravity-orchestrator/actions/runs/43431865459
+
+A follow-up strict-state review added checks for saved Git executable/configuration
+identities and profile version, immutable mutation-to-workspace/task/repository
+associations, candidate-to-capture association, distinct evidence IDs and lifecycle
+ownership. A pure structural test accepts a valid creating record and rejects
+tampered fields; it does not claim that a JSON record proves native ownership.
+The follow-up full local Windows suite passed: 154 tests, 153 passes and one
+POSIX-only skip. Candidate association checks remain structural until the candidate
+story supplies its end-to-end implementation evidence.
