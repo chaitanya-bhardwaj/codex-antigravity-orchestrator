@@ -56,6 +56,7 @@ Implementation order differs from document numbering. MCP bootstrap 002 comes fi
 1. [002 MCP bootstrap specification](../specs/002-mcp-bootstrap/spec.md)
 2. [001 intake/planning specification](../specs/001-project-planning/spec.md)
 3. [003 execution contracts specification](../specs/003-execution-contracts/spec.md), [technical plan](../specs/003-execution-contracts/plan.md) and [offline demo](../specs/003-execution-contracts/quickstart.md); execution uses deterministic fixtures only
+4. [004 isolated task workspaces specification](../specs/004-task-workspaces/spec.md); draft requirements, not implemented
 
 Feature plans are proposed engineering designs. Only the constitution and explicit
 product decisions are ratified; writing a design does not make it a shipped feature.

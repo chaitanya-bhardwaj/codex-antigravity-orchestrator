@@ -2,7 +2,7 @@
 
 **Input**: [spec.md](spec.md), [plan.md](plan.md), [research.md](research.md),
 [data-model.md](data-model.md), [control contract](contracts/execution-cli.md).
-**Status**: Local execution contracts and offline demo implemented; final native CI and documentation verification remain tracked below.
+**Status**: All 34 tasks complete for the fixture-only execution-contract scope; final native CI run 43195052862 passed all four jobs (126 tests each, one platform skip). Real building remains unavailable.
 **Tests**: Required by FR-018 and the constitution. Write meaningful failure/race
 tests before the corresponding behavior, then make them pass. No live calls.
 **Organization**: Setup, shared foundation, four user stories, cross-cutting proof.
@@ -79,7 +79,7 @@ review rejection thresholds and retain late evidence without overwriting decisio
 - [X] T029 Implement the fixed offline demonstration in duet/execution/fixtures.py and its demo CLI adapter in duet/execution/__main__.py; require fresh private output, create only disposable sample inputs, simulate the complete four-story journey, label simulated calls/evidence/acceptance and refuse arbitrary executables/imports/live settings. (FR-018; SC-005) Bootstrap demo accepts only operation_id/destination and no --session or expected_state_version, creates fresh sibling sample-project/session directories, starts its fixture session at version 0, and follows returned versions thereafter; repeated/partial destinations fail without overwrite.
 - [X] T030 Add end-to-end demo/CLI and negative escape tests in tests/test_execution_cli.py; record unchanged original target inputs, no live calls/processes/publication, strict bounds/errors, no fresh-call authority from control retries, and no project completion claim. (FR-007/016/018; SC-001/005) Exercise fresh and concurrent demo bootstrap, rejected session/version flags, unknown fields, existing/partial destination preservation and the documented initial-version sequence.
 - [X] T031 Run targeted and complete offline suites plus wheel install/help/demo without optional MCP/Spec Kit; record actual results, failures and skips in docs/validation.md. Verify existing planning and investigation behavior alongside the new execution path. (FR-017/018; SC-005)
-- [ ] T032 Run the existing native Windows/Linux Python 3.11/3.13 matrix in .github/workflows/tests.yml, updating discovery/steps only if needed, and record results in docs/validation.md; distinguish fixture verification, skips, unsupported capabilities and unverified live behavior. (FR-018; SC-006)
+- [X] T032 Run the existing native Windows/Linux Python 3.11/3.13 matrix in .github/workflows/tests.yml, updating discovery/steps only if needed, and record results in docs/validation.md; distinguish fixture verification, skips, unsupported capabilities and unverified live behavior. (FR-018; SC-006)
 - [X] T033 Replace proposed examples with tested request fixtures/commands in specs/003-execution-contracts/quickstart.md and specs/003-execution-contracts/contracts/execution-cli.md, update docs/README.md and docs/delivery-roadmap.md, and record FR/SC evidence plus limitations in specs/003-execution-contracts/design-review.md. (FR-012/018; SC-004..006)
 - [X] T034 Review docs/design/architecture.md and relevant docs/design/visuals/ diagrams at the implemented milestone; update only changed system behavior, leave wireframes for their interaction stage, and record final visual-polish reminder in docs/delivery-roadmap.md. (FR-018; maintainable handoff)
 
