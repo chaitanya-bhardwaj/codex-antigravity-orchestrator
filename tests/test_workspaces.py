@@ -72,6 +72,10 @@ class WorkspaceFoundationTests(unittest.TestCase):
         return {'operation_id': 'op' + str(self.counter),
                 'expected_state_version': self.planning._current()['state_version'], **extra}
 
+    def authority(self):
+        run = self.planning._current()['execution']['runs'][self.run_id]
+        return digest({'approval': run['approval_id'], 'plan': run['approved_digest'], 'manifest': run['manifest_digest']})
+
     def prepare_run(self):
         preview = self.execution.preview(self.request(manifest={}))
         result = self.execution.prepare(self.request(manifest={},
@@ -238,8 +242,12 @@ class WorkspaceFoundationTests(unittest.TestCase):
         self.fixture_git('config', 'core.fsmonitor', sys.executable + ' ' + str(trap))
         self.fixture_git('config', 'diff.external', sys.executable + ' ' + str(trap))
         self.fixture_git('config', 'core.hooksPath', str(self.root / 'hooks'))
+        global_config = self.root / 'global.gitconfig'
+        global_config.write_text('[filter "trap"]\n clean = must-not-run\n[core]\n autocrlf = true\n', encoding='utf-8')
         with patch.dict(os.environ, {'GIT_DIR': str(self.root / 'wrong'),
-                'GIT_INDEX_FILE': str(self.root / 'wrong-index'), 'GIT_TRACE': '1'}):
+                'GIT_INDEX_FILE': str(self.root / 'wrong-index'), 'GIT_TRACE': '1',
+                'GIT_CONFIG_GLOBAL': str(global_config), 'GIT_CONFIG_SYSTEM': str(global_config),
+                'GIT_ATTR_NOSYSTEM': '0'}):
             with patch('duet.planning.service.git', side_effect=AssertionError('uncontrolled Git')):
                 with GitRepository(self.project) as git:
                     observed = git.source_context(['main.py'])
@@ -282,13 +290,14 @@ class WorkspaceFoundationTests(unittest.TestCase):
     def pending_mutation(self):
         from duet.planning.service import now
         self.upgrade()
+        authority = self.authority()
         with self.planning.store.transaction() as state:
             oid, request_digest = 'workspace-intent', 'a' * 64
             token = digest({'session_id': state['session_id'], 'operation_id': oid,
                             'request_digest': request_digest})
             mutation = {'operation_id': oid, 'request_digest': request_digest, 'kind': 'create',
                 'workspace_id': uuid.uuid4().hex, 'run_id': self.run_id, 'task_id': 'T1',
-                'authority_digest': 'b'*64, 'policy_digest': 'c'*64,
+                'authority_digest': authority, 'policy_digest': 'c'*64,
                 'permission_categories': ['read', 'edit'], 'resource_preconditions': {},
                 'confirmed_digest': 'd'*64, 'status': 'pending', 'phase': 'intent', 'started_at': now(),
                 'evidence_ids': [], 'result_digest': None, 'completed_at': None, 'reason': None,
@@ -335,6 +344,206 @@ class WorkspaceFoundationTests(unittest.TestCase):
             repo.require_clear()
             receipt['result_digest'] = 'e'*64
             self.code('evidence_conflict', repo.save_receipt, receipt)
+
+    def test_journal_orders_two_stores_and_requires_native_proof(self):
+        from duet.workspaces.service import RepositoryCoordinator, WorkspaceJournal
+        sid = self.planning._current()['session_id']
+        request = self.request(confirmed_digest='c'*64)
+        with RepositoryCoordinator(self.project / '.git', 'sha1', sid, request['operation_id'], initialize=True) as repo:
+            journal = WorkspaceJournal(self.execution.store, repo)
+            mutation = journal.start(request, kind='create', workspace_id=uuid.uuid4().hex,
+                run_id=self.run_id, task_id='T1', root_id=uuid.uuid4().hex,
+                authority_digest=self.authority(), policy_digest='e'*64, preconditions={})
+            state = self.planning._current()
+            self.assertIsNone(state['operations'][request['operation_id']]['response'])
+            receipt = repo.receipt(mutation['repository_token'])
+            self.assertEqual(receipt['intent_digest'], digest(mutation))
+            journal.before('create', 'f'*64, 'a'*64)
+            self.assertEqual(repo.receipt(mutation['repository_token'])['process_state'], 'may_run')
+            self.code('workspace_uncertain', journal.finish, {'created': True})
+            self.code('evidence_conflict', journal.after, {'exit': 0, 'process_proof': {'stopped': False}})
+            journal.uncertain('proof_missing')
+            self.code('repository_uncertain', repo.require_clear)
+        self.assertEqual(self.planning._current()['usage'], self.original_usage)
+
+    def test_missing_repository_receipt_never_releases_orphan_session_intent(self):
+        from duet.workspaces.service import RepositoryCoordinator, WorkspaceJournal
+        sid = self.planning._current()['session_id']
+        request = self.request(confirmed_digest='c'*64)
+        with RepositoryCoordinator(self.project / '.git', 'sha1', sid, request['operation_id'], initialize=True) as repo:
+            with patch.object(repo, 'begin', side_effect=OSError('receipt write failure')):
+                with self.assertRaises(OSError):
+                    WorkspaceJournal(self.execution.store, repo).start(request, kind='create',
+                        workspace_id=uuid.uuid4().hex, run_id=self.run_id, task_id='T1',
+                        root_id=uuid.uuid4().hex, authority_digest=self.authority(), policy_digest='e'*64,
+                        preconditions={})
+            self.assertFalse(repo.receipts())
+        state = self.planning._current()
+        self.assertEqual(state['workspace_state']['mutations'][request['operation_id']]['status'], 'pending')
+        from duet.workspaces.models import task_exclusion
+        self.code('workspace_uncertain', task_exclusion, state, self.run_id, 'T1')
+
+    def test_journal_terminal_session_before_receipt_split_keeps_repository_blocked(self):
+        from duet.workspaces.service import RepositoryCoordinator, WorkspaceJournal
+        sid = self.planning._current()['session_id']
+        request = self.request(confirmed_digest='c'*64)
+        with RepositoryCoordinator(self.project / '.git', 'sha1', sid, request['operation_id'], initialize=True) as repo:
+            journal = WorkspaceJournal(self.execution.store, repo)
+            mutation = journal.start(request, kind='create', workspace_id=uuid.uuid4().hex,
+                run_id=self.run_id, task_id='T1', root_id=uuid.uuid4().hex,
+                authority_digest=self.authority(), policy_digest='e'*64, preconditions={})
+            # No subprocess was launched, so a verified metadata-only failure is possible.
+            with patch.object(repo, 'save_receipt', side_effect=OSError('terminal marker lost')):
+                with self.assertRaises(OSError):
+                    journal.finish({'created': False}, status='failed')
+            self.assertEqual(self.planning._current()['workspace_state']['mutations'][request['operation_id']]['status'], 'failed')
+            self.code('repository_uncertain', repo.require_clear)
+        self.assertEqual(self.contender(self.project / '.git', uuid.uuid4().hex)['code'], 'repository_uncertain')
+
+    def test_journaled_git_worktree_materialization_preserves_originals(self):
+        from duet.workspaces.git import GitRepository, GitWorkspaceWriter
+        from duet.workspaces.service import RepositoryCoordinator, RootOwnership, WorkspaceJournal
+        sid = self.planning._current()['session_id']
+        wid, root_id = uuid.uuid4().hex, uuid.uuid4().hex
+        work_root = self.root / 'work-root'
+        work_root.mkdir()
+        request = self.request(confirmed_digest='c'*64)
+        marker = self.root / 'unexpected-hook'
+        hooks = self.project / '.git/hooks'
+        hooks.mkdir(exist_ok=True)
+        for name in ('post-checkout', 'reference-transaction'):
+            hook = hooks / name
+            hook.write_text('#!/bin/sh\nprintf ran > "' + marker.as_posix() + '"\n', encoding='utf-8', newline='\n')
+            hook.chmod(0o755)
+        with GitRepository(self.project) as git:
+            with RepositoryCoordinator(git.common, git.object_format, sid, request['operation_id'], initialize=True) as repo:
+                journal = WorkspaceJournal(self.execution.store, repo)
+                journal.start(request, kind='create', workspace_id=wid, run_id=self.run_id,
+                    task_id='T1', root_id=root_id, authority_digest=self.authority(), policy_digest='e'*64,
+                    preconditions={})
+                root = RootOwnership(work_root)
+                header = root.initialize(root.preview(), root_id, repo.header, sid, request['operation_id'], journal.token)
+                journal.claim_root(header)
+                with GitWorkspaceWriter(git, journal, work_root, sid, wid) as writer:
+                    writer.create()
+                    writer.materialize()
+                    proof = writer.ownership()
+                    self.assertEqual(proof['branch'], 'refs/heads/duet/' + sid + '/' + wid)
+                    self.assertEqual(proof['HEAD'], self.original_head.decode())
+                    self.assertEqual((writer.path / 'main.py').read_bytes(), self.original_files['main.py'])
+                    self.assertFalse((writer.path / 'untracked.txt').exists())
+                    self.assertFalse((writer.path / 'ignored.txt').exists())
+                    # No Git operation may hold session.lock across its process.
+                    with self.execution.store.transaction() as saved:
+                        self.assertEqual(saved['usage'], self.original_usage)
+                saved = self.planning._current()['workspace_state']['mutations'][request['operation_id']]
+                evidence_id = saved['process_evidence']['cleanup_receipt_digest']
+                evidence_path = journal.artifacts / (evidence_id + '.json')
+                original_evidence = evidence_path.read_bytes()
+                altered = json.loads(original_evidence)
+                altered['process_proof']['stopped'] = False
+                evidence_path.write_text(json.dumps(altered), encoding='utf-8')
+                self.code('evidence_conflict', journal.finish, {'workspace_path': str(work_root / ('w-' + wid))})
+                self.code('repository_uncertain', repo.require_clear)
+                evidence_path.write_bytes(original_evidence)
+                response = journal.finish({'workspace_path': str(work_root / ('w-' + wid))})
+                self.assertFalse(response['real_builder_available'])
+                repo.require_clear()
+                self.assertEqual(repo.receipt(journal.token)['process_state'], 'stopped')
+        self.assertEqual((self.project / '.git/index').read_bytes(), self.original_index)
+        self.assertEqual(self.fixture_git('rev-parse', 'HEAD'), self.original_head)
+        self.assertFalse(marker.exists(), 'A repository hook executed during controlled creation')
+        for name, raw in self.original_files.items():
+            self.assertEqual((self.project / name).read_bytes(), raw)
+
+    def test_workspace_authority_uses_profile_from_first_query(self):
+        from duet.workspaces.git import GitRepository
+        from duet.workspaces.service import WorkspaceService
+        with patch('duet.planning.service.git', side_effect=AssertionError('old Git helper')):
+            with GitRepository(self.project) as git:
+                state = self.planning._current()
+                run, task = WorkspaceService(self.execution.store.root).authorized(state, self.run_id, 'T1', git)
+                self.assertEqual(task['id'], 'T1')
+                self.code('dependency_waiting', WorkspaceService(self.execution.store.root).authorized,
+                    state, self.run_id, 'T3', git)
+
+    def test_orphaned_child_and_missing_session_block_other_sessions(self):
+        sid = self.planning._current()['session_id']
+        result = subprocess.run([sys.executable, '-B', str(Path(__file__).parent /
+            'fixtures/workspaces/coordinator.py'), str(self.project / '.git'), sid, '--orphan'],
+            capture_output=True, timeout=20, check=False)
+        self.assertEqual(result.returncode, 0, result.stderr.decode())
+        orphan = json.loads(result.stdout)
+        self.assertGreater(orphan['child_pid'], 0)
+        # A third process sees the durable receipt even though the owner's OS lock is gone.
+        self.assertEqual(self.contender(self.project / '.git', uuid.uuid4().hex)['code'], 'repository_uncertain')
+        from duet.workspaces.service import RepositoryCoordinator
+        with RepositoryCoordinator(self.project / '.git', 'sha1', sid, 'inspect', initialize=False) as repo:
+            receipt = repo.receipt(orphan['token'])
+            self.assertFalse(Path(receipt['session_root']).exists())
+            self.assertEqual(receipt['process_state'], 'may_run')
+            self.code('repository_uncertain', repo.require_clear)
+
+    def test_policy_base_conflicts_and_snapshot_quotas_preserve_state(self):
+        from duet.workspaces.models import policy_base
+        from duet.planning.store import MAX_STATE
+        value = {'work_root': str(self.root / 'work'), 'edit_paths': ['main.py'],
+                 'new_paths': ['new.py'], 'delete_paths': []}
+        tree = {'main.py': {}, 'package/module.py': {}}
+        self.assertEqual(policy_base(value, tree)['candidate_commits'], 'ask')
+        for expected, change in (
+                ('scope_unavailable', {'edit_paths': ['absent.py']}),
+                ('invalid_input', {'new_paths': ['main.py']}),
+                ('scope_unavailable', {'new_paths': ['main.py/child.py']}),
+                ('scope_unavailable', {'new_paths': ['package']}),
+                ('scope_unavailable', {'new_paths': ['PACKAGE/module.py']})):
+            with self.subTest(change=change):
+                self.code(expected, policy_base, dict(value, **change), tree)
+        self.upgrade()
+        original = self.planning.store.path.read_bytes()
+        with self.planning.store.transaction() as state:
+            state['plan_approval'] = None
+            state['source_context']['large'] = 'x' * MAX_STATE
+            self.code('invalid_input', self.planning.store.save, state)
+        self.assertEqual(self.planning.store.path.read_bytes(), original)
+        for name, maximum in (('records', 32), ('candidates', 256), ('mutations', 256)):
+            with self.planning.store.transaction() as state:
+                state['workspace_state'][name] = {uuid.uuid4().hex: {} for _ in range(maximum + 1)}
+                self.code('invalid_state', self.planning.store.save, state)
+            self.assertEqual(self.planning.store.path.read_bytes(), original)
+
+    def test_profile_handles_binary_and_rejects_special_repository_states(self):
+        from duet.workspaces.git import GitRepository
+        binary = bytes(range(256))
+        (self.project / 'binary.dat').write_bytes(binary)
+        self.fixture_git('add', 'binary.dat')
+        self.fixture_git('commit', '--quiet', '-m', 'Binary fixture')
+        with GitRepository(self.project) as git:
+            self.assertEqual(git.blob(git.tree['binary.dat']['oid']), binary)
+        for key, value in (('remote.origin.promisor', 'true'), ('extensions.worktreeConfig', 'true'),
+                           ('core.sparseCheckout', 'true')):
+            with self.subTest(key=key):
+                self.fixture_git('config', key, value)
+                self.code('unsupported_repository', self.inspect_git)
+                self.fixture_git('config', '--unset', key)
+        for relative in ('objects/info/alternates', 'info/grafts', 'MERGE_HEAD', 'CHERRY_PICK_HEAD',
+                         'REVERT_HEAD', 'shallow'):
+            with self.subTest(marker=relative):
+                marker = self.project / '.git' / relative
+                marker.parent.mkdir(exist_ok=True, parents=True)
+                marker.write_bytes(b'')
+                self.code('unsupported_repository', self.inspect_git)
+                marker.unlink()
+        attributes = self.project / '.git/info/attributes'
+        attributes.write_bytes(b'*.py filter=trap\n')
+        self.code('unsupported_repository', self.inspect_git)
+
+    def test_profile_rejects_malformed_nul_and_output_overflow(self):
+        from duet.workspaces.git import nul_records, GitRepository
+        from duet.process import ProcessFailure
+        self.code('capability_unavailable', nul_records, b'unterminated')
+        with patch('duet.workspaces.git.run_process', side_effect=ProcessFailure('fixture output cap')):
+            self.code('capability_unavailable', lambda: GitRepository(self.project).__enter__())
 
 
 if __name__ == '__main__':

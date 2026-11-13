@@ -285,3 +285,33 @@ The corrected native matrix result will be recorded after its run finishes.
 The Windows proof uses the documented Job accounting in
 [Microsoft's Job Objects reference](https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects).
 This is process cleanup evidence, not an OS sandbox or permission to run a builder.
+
+The follow-up commit 377ce00 passed native run 43412073859 in all four Python
+3.11/3.13 Windows/Linux jobs. Each ran 144 tests: Windows had 143 passes and one
+POSIX-only skip; Linux had 142 passes and two Windows-only skips. Git versions were
+2.56.0.windows.4 on Windows, 2.56.0 on Linux 3.11 and 2.56.1 on Linux 3.13.
+https://github.com/chaitanya-bhardwaj/codex-antigravity-orchestrator/actions/runs/43412073859
+
+### Journaled Git-write checkpoint
+
+WorkspaceJournal now persists session intent before the shared repository receipt,
+marks each command before launch, saves native cleanup evidence and attaches a
+verified session result before finalizing the repository receipt. Missing receipts,
+cross-store disagreement, missing/changed evidence and uncertain process outcomes
+block subsequent effects. No timeout/PID-based takeover or external Git retry exists.
+Current authority/profile and active-agent exclusion are rechecked before each write.
+
+An internal typed writer registers a locked no-checkout task worktree, seeds only
+its index and materializes the exact pinned bytes. Native tests compare original
+files/index/starting HEAD, exclude original untracked/ignored content, verify owned
+registration/ref/lock reason, trap executable checkout/reference hooks and confirm
+unchanged usage. Additional cases cover parent loss with a possibly live fixture
+child, a missing originating session, terminal-session/pending-receipt save loss,
+policy/base conflicts, binary blobs, unsafe repository states and snapshot quotas.
+
+Local native Windows Python 3.14: full suite 153 tests, 152 passed and one POSIX-only
+skip. A final targeted run passed all 27 workspace/runner tests, including cleanup
+artifact tampering and cross-store phase agreement. Public workspace commands,
+complete Git capability/profile coverage, candidate capture, full reconciliation,
+cleanup and the final installed/native journey remain unimplemented or unverified.
+This is internal foundation evidence, not completion of 004 or a real builder run.

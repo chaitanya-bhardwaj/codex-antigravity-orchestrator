@@ -15,8 +15,9 @@ from ..planning.models import PlanningError, digest, fail
 from ..planning.service import read_selected_files
 from ..process import run_process, ProcessFailure
 from ..platform import validate_windows_command
-from .models import object_id, portable_path
-from .service import native_path
+from .models import object_id, portable_path, uuid_hex, root_header
+from .service import native_path, bounded_json
+from ..platform import FileLock
 
 PROFILE = 'workspace-git-v1'
 PREFIX = ('--no-pager', '--no-replace-objects', '--no-lazy-fetch',
@@ -281,3 +282,229 @@ class GitRepository:
                 fail('stale_context', 'Selected source is not reproducible from the committed base')
         return {'files': files, 'git': {'root': str(self.project), 'head': self.base, 'dirty': '',
             'available': True}, 'limitations': 'Selected files only; not a complete source audit'}
+
+    def refs(self):
+        _, raw = self._read(('for-each-ref', '--format=%(refname)%00%(objectname)%00', '--', 'refs/heads'))
+        result = {}
+        while raw:
+            try:
+                name, oid, raw = raw.split(b'\0', 2)
+                if not raw.startswith(b'\n'):
+                    raise ValueError('Missing LF separator')
+                raw = raw[1:]
+                name = name.decode('utf-8')
+                oid = object_id(oid.decode('ascii'), self.object_format)
+            except (ValueError, UnicodeError) as exc:
+                raise PlanningError('capability_unavailable', 'Malformed ref inventory') from exc
+            if name in result or not name.startswith('refs/heads/'):
+                fail('capability_unavailable', 'Unexpected ref inventory')
+            result[name] = oid
+        return result
+
+    def registrations(self):
+        _, raw = self._read(('worktree', 'list', '--porcelain', '-z'))
+        result, current = [], {}
+        for entry in nul_records(raw):
+            if not entry:
+                if not current or 'worktree' not in current:
+                    fail('capability_unavailable', 'Malformed worktree registration')
+                result.append(current)
+                current = {}
+                continue
+            try:
+                key, _, value = entry.decode('utf-8').partition(' ')
+            except UnicodeError as exc:
+                raise PlanningError('capability_unavailable', 'Invalid worktree registration encoding') from exc
+            if key not in ('worktree', 'HEAD', 'branch', 'locked', 'prunable', 'bare', 'detached') or key in current:
+                fail('capability_unavailable', 'Unsupported worktree registration field')
+            if key == 'HEAD':
+                object_id(value, self.object_format)
+            current[key] = value
+        if current:
+            fail('capability_unavailable', 'Unterminated worktree registration')
+        return result
+
+
+class GitWorkspaceWriter:
+    """Internal typed writes under repository/root/workspace owners and a durable journal.
+
+    No arbitrary command/ref/index/extra configuration API is provided. The service
+    still owns permission checks, exact confirmations and candidate path selection.
+    """
+    def __init__(self, git, journal, work_root, session_id, workspace_id):
+        uuid_hex(workspace_id)
+        self.git, self.journal = git, journal
+        self.root = Path(work_root)
+        self.session_id, self.workspace_id = session_id, workspace_id
+        self.path = self.root / ('w-' + workspace_id)
+        self.ref = 'refs/heads/duet/' + session_id + '/' + workspace_id
+        self.reason = 'duet:' + session_id + ':' + workspace_id
+        self.root_lock = self.workspace_lock = None
+        self.base, self.configuration_digest = git.base, git.configuration_digest
+
+    def __enter__(self):
+        receipt = self.journal.repository.receipt(self.journal.token)
+        native_path(self.root)
+        if not self.journal.repository.lock or receipt['session_id'] != self.session_id or receipt['workspace_id'] != self.workspace_id:
+            fail('ownership_mismatch', 'Git writer differs from its held repository/session intent')
+        if receipt['process_state'] not in ('not_started', 'stopped'):
+            fail('workspace_uncertain', 'Prior process outcome is unresolved')
+        for other in (self.git.project, self.journal.store.root):
+            if self.root.is_relative_to(other) or other.is_relative_to(self.root):
+                fail('scope_unavailable', 'Work root overlaps project or session')
+        self.header = root_header(bounded_json(self.root / '.duet-root.json', 4096))
+        with self.journal.store.transaction() as state:
+            mutation, _ = self.journal._matching(state)
+            if mutation['root_id'] != self.header['root_id']:
+                fail('ownership_mismatch', 'Root differs from journal identity')
+            self.kind = mutation['kind']
+        if self.header['creation_token'] == self.journal.token:
+            if receipt['expected_resources'].get('root_header') != self.header:
+                fail('ownership_mismatch', 'New root has no matching creator receipt')
+        else:
+            from .service import RootOwnership
+            if RootOwnership(self.root).preview()['header'] != self.header:
+                fail('ownership_mismatch', 'Reused root creator proof changed')
+        if (self.header['canonical_root'] != str(self.root)
+                or self.header['directory_identity'] != native_path(self.root)):
+            fail('ownership_mismatch', 'Root directory identity changed')
+        try:
+            root_lock_path = self.root / '.duet-root.lock'
+            if root_lock_path.exists():
+                native_path(root_lock_path, directory=False)
+            self.root_lock = FileLock(root_lock_path)
+            owner_path = self.git.common / ('duet-workspace-' + self.workspace_id + '.lock')
+            if owner_path.exists():
+                native_path(owner_path, directory=False)
+            self.workspace_lock = FileLock(owner_path)
+            if bounded_json(self.root / '.duet-root.json', 4096) != self.header:
+                fail('ownership_mismatch', 'Root identity changed while acquiring ownership')
+            return self
+        except OSError as exc:
+            self.__exit__(None, None, None)
+            raise PlanningError('workspace_busy', 'Workspace or work root has another owner') from exc
+        except BaseException:
+            self.__exit__(None, None, None)
+            raise
+
+    def __exit__(self, *args):
+        for key in ('workspace_lock', 'root_lock'):
+            lock = getattr(self, key)
+            if lock is not None:
+                lock.close()
+                setattr(self, key, None)
+
+    def _effect(self, phase, argv, *, cwd=None, data=None, index=None, attribution=None):
+        if not self.workspace_lock or not self.root_lock or not self.journal.repository.lock:
+            fail('ownership_mismatch', 'All mutation owners must be held')
+        self.git._preflight()
+        if self.git.base != self.base or self.git.configuration_digest != self.configuration_digest:
+            fail('stale_context', 'Starting repository identity or checkout settings changed')
+        from .service import WorkspaceService
+        with self.journal.store.transaction() as state:
+            mutation, _ = self.journal._matching(state)
+        WorkspaceService(self.journal.store.root).authorized(state, mutation['run_id'], mutation['task_id'],
+            self.git, owning_operation=self.journal.operation_id)
+        if native_path(self.root) != self.header['directory_identity']:
+            fail('ownership_mismatch', 'Root directory changed')
+        if hashlib.sha256(Path(self.git.executable).read_bytes()).hexdigest() != self.git.executable_digest:
+            fail('capability_unavailable', 'Git executable changed')
+        if list(self.git.hooks.iterdir()) or self.git.empty.read_bytes():
+            fail('capability_unavailable', 'Controlled profile resources changed')
+        remaining = 120 - (time.monotonic() - self.git.started)
+        if remaining <= 0:
+            fail('deadline_exceeded', 'Workspace mutation exceeded its deadline')
+        cwd = self.git.project if cwd is None else Path(cwd)
+        if cwd not in (self.git.project, self.path):
+            fail('scope_unavailable', 'Git mutation location is not its owned workspace')
+        env = dict(self.git.env)
+        if index is not None:
+            index = Path(index)
+            if index != self.journal.artifacts / 'index':
+                fail('scope_unavailable', 'Private index must belong to this operation')
+            native_path(index.parent)
+            if index.exists():
+                native_path(index, directory=False)
+            env['GIT_INDEX_FILE'] = str(index)
+        if attribution is not None:
+            env.update(attribution)
+        command_digest = digest({'phase': phase, 'argv': argv, 'cwd': str(cwd),
+            'input_digest': hashlib.sha256(data).hexdigest() if data is not None else None,
+            'index': str(index) if index else None, 'attribution': attribution})
+        self.journal.before(phase, command_digest, self.git.executable_digest)
+        # Acquiring this short transaction here is also a guard against invoking
+        # a Git process from inside a session transaction accidentally.
+        with self.journal.store.transaction():
+            pass
+        remaining = 120 - (time.monotonic() - self.git.started)
+        if remaining <= 0:
+            fail('deadline_exceeded', 'Workspace deadline expired before Git launch')
+        self.git.sequence += 1
+        log = self.journal.artifacts / ('git-' + str(self.git.sequence))
+        try:
+            result = asyncio.run(run_process([*self.git.prefix[:-1], str(cwd), *argv], cwd, log,
+                min(30, remaining), stdin=data, env=env, output_limit=131072, require_process_proof=True))
+        except (OSError, TimeoutError, ProcessFailure) as exc:
+            raise PlanningError('workspace_uncertain', 'Git did not provide conclusive process cleanup evidence') from exc
+        self.journal.after(result)
+        if result['exit'] != 0:
+            fail('workspace_uncertain', 'Git stopped with unverified partial resource effects')
+        raw = log.with_suffix('.stdout').read_bytes()
+        if len(raw) > 65536 or log.with_suffix('.stderr').stat().st_size > 65536:
+            fail('workspace_uncertain', 'Git diagnostics exceed their bound')
+        return raw
+
+    def ownership(self):
+        native_path(self.path)
+        pointer = self.path / '.git'
+        native_path(pointer, directory=False)
+        with pointer.open('rb') as stream:
+            raw = stream.read(4097)
+        if len(raw) > 4096 or not raw.startswith(b'gitdir: '):
+            fail('ownership_mismatch', 'Worktree Git pointer is invalid')
+        git_dir = Path(raw[8:].decode('utf-8').strip())
+        git_dir = (self.path / git_dir).resolve() if not git_dir.is_absolute() else git_dir.resolve()
+        native_path(git_dir)
+        if git_dir.parent != self.git.common / 'worktrees':
+            fail('ownership_mismatch', 'Worktree registration is outside its repository')
+        backlink = git_dir / 'gitdir'
+        native_path(backlink, directory=False)
+        with backlink.open('rb') as stream:
+            back_raw = stream.read(4097)
+        if len(back_raw) > 4096 or Path(back_raw.decode('utf-8').strip()).resolve() != pointer:
+            fail('ownership_mismatch', 'Worktree registration does not point back to its owned path')
+        matching = [r for r in self.git.registrations() if Path(r['worktree']).resolve() == self.path]
+        if len(matching) != 1 or matching[0].get('branch') != self.ref or matching[0].get('locked') != self.reason:
+            fail('ownership_mismatch', 'Worktree registration/ref/lock reason changed')
+        if self.git.refs().get(self.ref) != matching[0]['HEAD']:
+            fail('ownership_mismatch', 'Owned branch and worktree tip differ')
+        code, _ = self.git._read(('symbolic-ref', '-q', self.ref), allowed=(0, 1))
+        if code == 0:
+            fail('ownership_mismatch', 'Owned task ref became symbolic')
+        return {**matching[0], 'git_dir': str(git_dir)}
+
+    def create(self):
+        if self.kind != 'create':
+            fail('permission_denied', 'This intent cannot create a workspace')
+        if self.path.exists() or self.path.is_symlink() or self.ref in self.git.refs():
+            fail('resource_conflict', 'Task location or ref already exists')
+        self._effect('register', ('worktree', 'add', '--no-checkout', '--lock', '--reason', self.reason,
+            '-b', self.ref.removeprefix('refs/heads/'), str(self.path), self.git.base))
+        if self.ownership()['HEAD'] != self.git.base:
+            fail('ownership_mismatch', 'New workspace did not start at the approved base')
+
+    def materialize(self):
+        if self.kind != 'create' or self.ownership()['HEAD'] != self.git.base:
+            fail('permission_denied', 'Only a new exact-base workspace can be materialized')
+        if set(p.name for p in self.path.iterdir()) != {'.git'}:
+            fail('resource_conflict', 'New workspace already contains files')
+        self._effect('seed-worktree-index', ('read-tree', self.git.base), cwd=self.path)
+        self._effect('materialize', ('checkout-index', '--all'), cwd=self.path)
+        for name, item in self.git.tree.items():
+            path = self.path / name
+            native_path(path, directory=False)
+            with path.open('rb') as stream:
+                raw = stream.read(8 * 1024 * 1024 + 1)
+            oid = hashlib.new(self.git.object_format, b'blob ' + str(len(raw)).encode() + b'\0' + raw).hexdigest()
+            if len(raw) > 8 * 1024 * 1024 or oid != item['oid']:
+                fail('workspace_uncertain', 'Materialized source does not match the approved base')

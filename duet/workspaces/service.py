@@ -1,5 +1,6 @@
 """Workspace controls and durable ownership. Native locks do not erase uncertainty."""
 import json
+import copy
 import os
 from pathlib import Path
 import stat
@@ -7,11 +8,12 @@ import uuid
 
 from ..platform import FileLock
 from ..planning.models import PlanningError, digest, fail
+from ..planning.models import fields, identifier, integer
 from ..planning.service import PlanningService
 from ..planning.service import now
 from ..planning.store import atomic_bytes, read_json
 from .models import (TERMINAL, absolute, object_id, policy, root_header, repository_header,
-                     repository_receipt, slot_record, uuid_hex)
+                     repository_receipt, slot_record, uuid_hex, task_exclusion, agent_exclusion)
 
 
 def native_path(path, *, directory=True):
@@ -144,6 +146,8 @@ class RepositoryCoordinator:
         return token
 
     def save_receipt(self, value):
+        if value.get('status') in TERMINAL and value.get('process_state') not in ('not_started', 'stopped'):
+            fail('repository_uncertain', 'Stopped-process proof is required')
         repository_receipt(value)
         old = self.receipt(value['token'])
         if any(old[k] != value[k] for k in ('repository_id', 'token', 'session_id', 'session_root',
@@ -235,3 +239,223 @@ class WorkspaceService(PlanningService):
                 'state_version': state['state_version'], 'result': result,
                 'real_builder_available': False, 'project_execution_complete': False,
                 'limitations': ['Trusted local host; worktrees are not OS sandboxes']}
+
+    def authorized(self, state, run_id, task_id, git, *, owning_operation=None):
+        """Use ONLY the controlled handle for approval's source observation."""
+        from ..execution.models import approved
+        identifier(run_id)
+        identifier(task_id)
+        try:
+            run = state['execution']['runs'][run_id]
+            task = run['tasks'][task_id]
+        except KeyError as exc:
+            raise PlanningError('invalid_input', 'Unknown execution run/task') from exc
+        if not state['plan_approval']:
+            fail('plan_approval_required', 'Approve the project plan first')
+        if state['settings']['permissions']['read'] != 'allow':
+            fail('permission_denied', 'Current source read permission is required')
+        approved(state, run, git.source_context(state['selected_files']))
+        if owning_operation is not None:
+            mutation = state.get('workspace_state', {}).get('mutations', {}).get(owning_operation)
+            if (not mutation or mutation['run_id'] != run_id or mutation['task_id'] != task_id
+                    or mutation['status'] in TERMINAL):
+                fail('workspace_uncertain', 'Operation does not own the current task')
+        task_exclusion(state, run_id, task_id, owning_operation=owning_operation)
+        agent_exclusion(state, run_id, task_id)
+        if task['phase'] in ('accepted', 'cancelled'):
+            fail('task_terminal', 'Task is terminal')
+        if any(run['tasks'][tid]['phase'] != 'accepted' for tid in task['dependency_ids']):
+            fail('dependency_waiting', 'Dependencies are not accepted')
+        if task['rejection_count'] >= task['next_escalation']:
+            fail('escalation_required', 'Task awaits an escalation decision')
+        return run, task
+
+
+class WorkspaceJournal:
+    """Internal two-store protocol. The service verifies scope/authority and holds owners.
+
+    No remote control accepts these callbacks or process receipts. Missing proof
+    always leaves durable exclusion; this helper never retries an external effect.
+    """
+    def __init__(self, store, repository):
+        self.store, self.repository = store, repository
+        self.operation_id = self.token = None
+        self.command = None
+
+    def start(self, request, *, kind, workspace_id, run_id, task_id, root_id,
+              authority_digest, policy_digest, preconditions, categories=('read', 'edit')):
+        from ..execution.models import sha
+        fields(request, ('operation_id', 'expected_state_version', 'confirmed_digest'))
+        identifier(request['operation_id'])
+        integer(request['expected_state_version'], 0, 1000000)
+        sha(request['confirmed_digest'])
+        for value in (workspace_id, root_id):
+            uuid_hex(value)
+        for value in (authority_digest, policy_digest):
+            sha(value)
+        if kind not in ('create', 'capture', 'remove') or not self.repository.lock:
+            fail('invalid_input', 'Journal requires verified repository ownership and a typed operation')
+        self.repository.require_clear()
+        self.operation_id = request['operation_id']
+        identity = digest({'command': 'workspace.' + kind, 'request': request, 'preconditions': preconditions})
+        with self.store.transaction() as state:
+            if self.operation_id in state['operations']:
+                fail('operation_conflict', 'Journal already exists; use saved-operation replay or reconciliation')
+            if state['state_version'] != request['expected_state_version']:
+                fail('stale_state', 'Session changed before saving workspace intent')
+            task_exclusion(state, run_id, task_id)
+            agent_exclusion(state, run_id, task_id)
+            if len(state['operations']) >= 1024 or len(state.get('workspace_state', {}).get('mutations', {})) >= 256:
+                fail('quota_exceeded', 'Session workspace operation quota reached')
+            self.store.upgrade_workspaces(state)
+            self.token = digest({'session_id': state['session_id'], 'operation_id': self.operation_id,
+                                 'request_digest': identity})
+            mutation = {'operation_id': self.operation_id, 'request_digest': identity, 'kind': kind,
+                'workspace_id': workspace_id, 'run_id': run_id, 'task_id': task_id,
+                'authority_digest': authority_digest, 'policy_digest': policy_digest,
+                'permission_categories': list(categories), 'resource_preconditions': copy.deepcopy(preconditions),
+                'confirmed_digest': request['confirmed_digest'], 'status': 'pending', 'phase': 'intent',
+                'started_at': now(), 'evidence_ids': [], 'result_digest': None, 'completed_at': None,
+                'reason': None, 'repository_token': self.token,
+                'repository_id': self.repository.header['repository_id'], 'root_id': root_id, 'process_evidence': {}}
+            self.artifacts = self.store.root / 'workspace-operations' / self.operation_id
+            self.artifacts.mkdir(parents=True, exist_ok=False, mode=0o700)
+            save_control(self.artifacts / 'intent.json', mutation, 128 * 1024, exclusive=True)
+            self.intent_digest = digest(mutation)
+            state['workspace_state']['mutations'][self.operation_id] = mutation
+            state['operations'][self.operation_id] = {'request_digest': identity, 'response': None}
+            state['state_version'] += 1
+            self.store.save(state)
+        # Session intent must already exist if this save fails. No Git has launched.
+        token = self.repository.begin(session_id=state['session_id'], session_root=str(self.store.root),
+            operation_id=self.operation_id, workspace_id=workspace_id, request_digest=identity,
+            intent_digest=self.intent_digest, kind=kind, expected_resources={})
+        if token != self.token:
+            fail('evidence_conflict', 'Repository token differs from session intent')
+        return copy.deepcopy(mutation)
+
+    def _matching(self, state):
+        if not self.repository.lock or self.token is None:
+            fail('workspace_uncertain', 'Journal has no held repository owner')
+        mutation = state['workspace_state']['mutations'][self.operation_id]
+        receipt = self.repository.receipt(self.token)
+        if (mutation['repository_token'] != self.token or receipt['intent_digest'] != self.intent_digest
+                or any(mutation[k] != receipt[k] for k in ('operation_id', 'request_digest', 'kind', 'workspace_id', 'repository_id'))
+                or any(mutation[k] != receipt[k] for k in ('status', 'phase', 'process_evidence'))
+                or receipt['session_id'] != state['session_id'] or receipt['session_root'] != str(self.store.root)
+                or mutation['status'] in TERMINAL or receipt['status'] in TERMINAL):
+            fail('workspace_uncertain', 'Journal is terminal or its two stores disagree')
+        return mutation, receipt
+
+    def _cleanup(self, mutation):
+        evidence_id = mutation['process_evidence'].get('cleanup_receipt_digest')
+        if evidence_id is None:
+            fail('workspace_uncertain', 'Saved cleanup evidence is missing')
+        evidence = bounded_json(self.artifacts / (evidence_id + '.json'), 16384)
+        if (digest(evidence) != evidence_id or evidence['process_proof']['stopped'] is not True
+                or evidence['command_id'] != mutation['process_evidence']['command_id']):
+            fail('evidence_conflict', 'Saved cleanup evidence differs from its recorded identity')
+
+    def before(self, phase, command_digest, executable_digest):
+        from ..execution.models import sha
+        identifier(phase)
+        sha(command_digest)
+        sha(executable_digest)
+        with self.store.transaction() as state:
+            mutation, receipt = self._matching(state)
+            if receipt['process_state'] not in ('not_started', 'stopped'):
+                fail('workspace_uncertain', 'Previous command has no stopped-process evidence')
+            if receipt['process_state'] == 'stopped':
+                self._cleanup(mutation)
+            from ..execution.models import approved
+            run = state['execution']['runs'][mutation['run_id']]
+            approved(state, run, state['source_context'])
+            agent_exclusion(state, mutation['run_id'], mutation['task_id'])
+            if any(state['settings']['permissions'][category] == 'deny' for category in mutation['permission_categories']):
+                fail('permission_denied', 'Current settings deny this workspace operation')
+            self.command = {'command_id': uuid.uuid4().hex, 'command_digest': command_digest,
+                'runner': 'duet-native-v1', 'profile': 'workspace-git-v1', 'executable_digest': executable_digest}
+            mutation.update(status='running', phase=phase, process_evidence=copy.deepcopy(self.command))
+            state['state_version'] += 1
+            self.store.save(state)
+        receipt.update(status='running', phase=phase, process_state='may_run',
+                       process_evidence=copy.deepcopy(self.command), updated_at=now())
+        self.repository.save_receipt(receipt)
+
+    def claim_root(self, header):
+        """Record an already exclusively created root; never grant task authority."""
+        root_header(header)
+        with self.store.transaction() as state:
+            mutation, receipt = self._matching(state)
+            if (mutation['kind'] != 'create' or mutation['root_id'] != header['root_id']
+                    or receipt['process_state'] != 'not_started'
+                    or header['creation_token'] != self.token or header['created_by_session'] != state['session_id']
+                    or header['created_by_operation'] != self.operation_id
+                    or header['creator_repository_id'] != self.repository.header['repository_id']
+                    or header['creator_common_git_dir'] != str(self.repository.common)
+                    or native_path(Path(header['canonical_root'])) != header['directory_identity']):
+                fail('ownership_mismatch', 'Root claim differs from its durable intent')
+        receipt['expected_resources']['root_header'] = copy.deepcopy(header)
+        self.repository.save_receipt(receipt)
+
+    def after(self, result):
+        proof = result.get('process_proof', {})
+        if (not self.command or self.command['executable_digest'] is None or proof.get('stopped') is not True
+                or proof.get('mechanism') not in ('windows-job-empty', 'posix-group-absent')
+                or type(proof.get('native_identity')) is not int or proof['native_identity'] <= 0
+                or type(result.get('exit')) is not int):
+            fail('evidence_conflict', 'Trusted runner stopped-process evidence is missing')
+        uuid_hex(proof.get('owner_nonce'))
+        evidence = {**self.command, 'process_proof': copy.deepcopy(proof), 'exit': result['exit'],
+            'stdout_sha256': result['stdout_sha256'], 'stderr_sha256': result['stderr_sha256'],
+            'elapsed_seconds': result['seconds']}
+        evidence_id = digest(evidence)
+        with self.store.transaction() as state:
+            mutation, receipt = self._matching(state)
+            if (receipt['process_state'] != 'may_run' or receipt['process_evidence'] != self.command
+                    or mutation['process_evidence'] != self.command):
+                fail('evidence_conflict', 'Process result does not match its pending command')
+            save_control(self.artifacts / (evidence_id + '.json'), evidence, 16384, exclusive=True)
+            mutation['evidence_ids'].append(evidence_id)
+            mutation['process_evidence'] = {**self.command, 'cleanup_receipt_digest': evidence_id}
+            state['state_version'] += 1
+            self.store.save(state)
+        receipt.update(process_state='stopped', process_evidence=copy.deepcopy(mutation['process_evidence']), updated_at=now())
+        self.repository.save_receipt(receipt)
+        self.command = None
+
+    def finish(self, result, *, status='completed', attach=None):
+        if status not in TERMINAL:
+            fail('invalid_input', 'Expected verified terminal status')
+        with self.store.transaction() as state:
+            mutation, receipt = self._matching(state)
+            if receipt['process_state'] not in ('not_started', 'stopped'):
+                fail('workspace_uncertain', 'Cannot finish without stopped-process proof')
+            if status == 'completed' and receipt['process_state'] == 'not_started':
+                fail('workspace_uncertain', 'No external effect was established for a completed operation')
+            if receipt['process_state'] == 'stopped':
+                self._cleanup(mutation)
+            if receipt['process_state'] == 'stopped' and mutation['process_evidence'] != receipt['process_evidence']:
+                fail('evidence_conflict', 'Cleanup proof differs across stores')
+            result_digest = digest(result)
+            if attach is not None:
+                attach(state)
+            mutation.update(status=status, result_digest=result_digest, completed_at=now(), phase='finished')
+            state['state_version'] += 1
+            response = WorkspaceService(self.store.root).envelope(state, result)
+            state['operations'][self.operation_id]['response'] = response
+            self.store.save(state)
+        # A failure here intentionally leaves a terminal-session/pending-receipt split.
+        receipt.update(status=status, phase='finished', result_digest=result_digest, updated_at=now())
+        self.repository.save_receipt(receipt)
+        return response
+
+    def uncertain(self, reason):
+        identifier(reason)
+        with self.store.transaction() as state:
+            mutation, receipt = self._matching(state)
+            mutation.update(status='uncertain', reason=reason)
+            state['state_version'] += 1
+            self.store.save(state)
+        receipt.update(status='uncertain', updated_at=now())
+        self.repository.save_receipt(receipt)

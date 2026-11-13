@@ -68,11 +68,28 @@ def policy(value):
             'delete_paths': list(value['delete_paths']), 'candidate_commits': consent}
 
 
-def task_exclusion(state, run_id, task_id):
+def task_exclusion(state, run_id, task_id, *, owning_operation=None):
     for mutation in state.get('workspace_state', {}).get('mutations', {}).values():
         if (mutation['run_id'] == run_id and mutation['task_id'] == task_id
-                and mutation['status'] not in TERMINAL):
+                and mutation['status'] not in TERMINAL and mutation['operation_id'] != owning_operation):
             fail('workspace_uncertain', 'Task has an active or uncertain workspace mutation')
+
+
+def policy_base(value, tree):
+    normalized = policy(value)
+    if not set(normalized['edit_paths']) <= set(tree) or set(normalized['new_paths']) & set(tree):
+        fail('scope_unavailable', 'Edit paths must exist and new paths must be absent in the pinned base')
+    names = set(tree) | set(normalized['new_paths'])
+    folded = {name.casefold() for name in names}
+    if len(names) != len(folded):
+        fail('scope_unavailable', 'Policy collides with a committed path')
+    for name in normalized['new_paths']:
+        components = name.split('/')
+        if any('/'.join(components[:n]).casefold() in folded for n in range(1, len(components))):
+            fail('scope_unavailable', 'A new path has a file as its ancestor')
+        if any(other.casefold().startswith(name.casefold() + '/') for other in names):
+            fail('scope_unavailable', 'A new path would replace a committed directory')
+    return normalized
 
 
 def agent_exclusion(state, run_id, task_id):
@@ -196,6 +213,10 @@ def validate_workspaces(state):
         uuid_hex(mutation['root_id'])
         if mutation['task_id'] not in state['execution']['runs'][mutation['run_id']]['tasks']:
             fail('invalid_state', 'Invalid mutation task')
+        run = state['execution']['runs'][mutation['run_id']]
+        if mutation['authority_digest'] != digest({'approval': run['approval_id'],
+                'plan': run['approved_digest'], 'manifest': run['manifest_digest']}):
+            fail('invalid_state', 'Workspace mutation authority differs from its run')
         for key in ('request_digest', 'authority_digest', 'policy_digest', 'confirmed_digest', 'repository_token'):
             sha(mutation[key])
         if mutation['repository_token'] != digest({'session_id': state['session_id'],
@@ -205,6 +226,12 @@ def validate_workspaces(state):
             sha(mutation['result_digest'])
         if not isinstance(mutation['resource_preconditions'], dict) or not isinstance(mutation['process_evidence'], dict):
             fail('invalid_state', 'Invalid mutation evidence')
+        process_evidence(mutation['process_evidence'])
+        cleanup = mutation['process_evidence'].get('cleanup_receipt_digest')
+        if cleanup is not None and cleanup not in mutation['evidence_ids']:
+            fail('invalid_state', 'Cleanup proof missing from evidence history')
+        if mutation['status'] == 'completed' and cleanup is None:
+            fail('invalid_state', 'Completed workspace mutation lacks cleanup evidence')
         if (not isinstance(mutation['permission_categories'], list)
                 or len(set(mutation['permission_categories'])) != len(mutation['permission_categories'])
                 or not set(mutation['permission_categories']) <= {'read', 'edit', 'commit', 'delete'}):
@@ -227,6 +254,21 @@ def directory_identity(value):
     fields(value, ('device', 'inode'))
     integer(value['device'], 0, 2**128)
     integer(value['inode'], 1, 2**128)
+    return value
+
+
+def process_evidence(value):
+    if value == {}:
+        return value
+    fields(value, ('command_id', 'command_digest', 'runner', 'profile', 'executable_digest'),
+           ('cleanup_receipt_digest',))
+    uuid_hex(value['command_id'])
+    sha(value['command_digest'])
+    sha(value['executable_digest'])
+    if value['runner'] != 'duet-native-v1' or value['profile'] != 'workspace-git-v1':
+        fail('invalid_state', 'Unknown process evidence origin')
+    if 'cleanup_receipt_digest' in value:
+        sha(value['cleanup_receipt_digest'])
     return value
 
 
@@ -283,6 +325,12 @@ def repository_receipt(value):
         fail('ownership_mismatch', 'Invalid mutation receipt status')
     if not isinstance(value['expected_resources'], dict) or not isinstance(value['process_evidence'], dict):
         fail('ownership_mismatch', 'Invalid receipt evidence')
+    process_evidence(value['process_evidence'])
+    if (value['process_state'] in ('may_run', 'running') and not value['process_evidence']
+            or value['process_state'] == 'stopped' and not value['process_evidence'].get('cleanup_receipt_digest')
+            or value['process_state'] == 'not_started' and value['process_evidence']
+            or value['status'] == 'completed' and value['process_state'] != 'stopped'):
+        fail('ownership_mismatch', 'Receipt process state lacks matching evidence')
     if value['result_digest'] is not None:
         sha(value['result_digest'])
     if value['status'] in TERMINAL and value['result_digest'] is None:

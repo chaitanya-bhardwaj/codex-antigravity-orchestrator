@@ -6,10 +6,12 @@ No live agent or remote repository access is needed or authorized.
 
 ## Foundation checkpoint
 
-Schema-3 storage/upgrade, pure approval checking, bounded ownership records and
-controlled main-repository inspection have initial native Windows tests. No workspace
-CLI or Git mutation is enabled at this checkpoint. Complete Git-write process proof,
-create/capture/reconcile/remove controls and their full native matrix remain pending.
+Schema-3 storage/upgrade, approval/exclusion checks, bounded ownership records,
+controlled inspection and durable two-store mutation helpers have native tests.
+Internal worktree registration/materialization now use the journal and native cleanup
+proof. No workspace CLI is enabled yet. Full command/capability coverage and public
+create/capture/reconcile/remove controls remain pending; the internal fixture is not
+a user-facing project-building command.
 
 ## Prerequisites
 
