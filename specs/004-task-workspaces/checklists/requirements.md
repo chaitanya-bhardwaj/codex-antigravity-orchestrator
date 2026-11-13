@@ -50,3 +50,8 @@ not assumed from a passing requirements checklist.
 
 No new diagrams or wireframes are needed for this draft. Revisit the architecture
 at the implementation milestone and polish visuals at the final documentation stage.
+
+Post-design review: SC004 now names project-file/ref preservation precisely instead
+of implying coordination locks perform no filesystem writes. Stale-run cleanup is
+limited to current delete authority and exact clean owned resources. Neither grants
+fresh execution authority. All implementation and native-service proof remain pending.

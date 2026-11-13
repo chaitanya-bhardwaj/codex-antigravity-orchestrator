@@ -2,7 +2,7 @@
 
 **Feature Branch**: `main`
 **Created**: 2026-11-13
-**Status**: Draft requirements; not implemented
+**Status**: Requirements and technical design drafted; not implemented
 **Input**: Start spec004 after execution contracts: separate local task working copies, exact base/candidate identities, protection of user files, and recoverable workspace lifecycle.
 
 ## User Scenarios & Testing *(mandatory)*
@@ -132,7 +132,7 @@ workspace while verifying the starting folder and unrelated workspaces survive.
 - **SC-001**: In every supported preparation/candidate/cleanup acceptance scenario, the starting folder's user/project file bytes, staged state and existing user branch heads remain unchanged. Fixture edits appear only in the intended task workspace. Creation of the explicitly explained Duet-owned Git metadata is permitted; this is not a byte-for-byte immutability claim for the repository's administrative files.
 - **SC-002**: Preparing two independent tasks produces two distinct owned working copies. Editing one changes zero files in the other or the starting folder. Replaying a completed preparation creates zero additional resources.
 - **SC-003**: Every saved candidate in the demonstration identifies the exact base, task and resulting content; later edits do not change that candidate identity, and zero candidates are mislabeled accepted or integrated.
-- **SC-004**: Every tested denied, stale, unsupported, overlapping or ownership-conflicting request performs zero new target mutations before refusal; interruptions after an effect preserve uncertainty and never trigger automatic duplicate work or destructive cleanup.
+- **SC-004**: Every tested denied, stale, unsupported, overlapping or ownership-conflicting request performs zero new project-file or branch/ref mutations before refusal; interruptions after an effect preserve uncertainty and never trigger automatic duplicate work or destructive cleanup. Internal coordination-lock metadata is not a claim of a completely write-free filesystem operation.
 - **SC-005**: A user can reopen a saved session and identify each workspace, candidate, blocker and recoverable retained revision without reading raw command logs. Tested recovery/cleanup retains all dirty or unowned resources.
 - **SC-006**: The deterministic workspace journey and existing suite pass on native Windows/Linux with zero live agent calls, zero remote repository operations, preserved agent usage counts, and skips/unsupported capabilities reported separately.
 
