@@ -1,6 +1,6 @@
 # Controlled Git Profile: workspace-git-v1
 
-Proposed exact profile. Implement these typed forms, not a generic run-any-Git API.
+Implemented fixed profile. These are typed forms, not a generic run-any-Git API.
 Changing a form/override changes the profile digest and requires deliberate capability
 review. Unsupported forms fail closed. The executable and Git toolchain remain trusted.
 
@@ -49,6 +49,7 @@ not shell substitution. NUL-delimited output is decoded strictly with explicit l
 | Context | Allowed forms |
 | --- | --- |
 | Capability/identity RO | --version; rev-parse --show-toplevel, --absolute-git-dir, --git-common-dir, --show-object-format, --is-bare-repository, --is-shallow-repository; rev-parse --verify HEAD^{commit}; symbolic-ref -q HEAD |
+| Attribute capability RO | var GIT_ATTR_SYSTEM must return exit 1 and no value with system attributes disabled; var GIT_ATTR_GLOBAL must resolve to the owned empty file |
 | Configuration RO | config --includes --null --list --show-origin; capture bounded bytes for hashing/key checks only, never log secret-bearing values |
 | Refs/registration RO | worktree list --porcelain -z; for-each-ref --format=%(refname)%00%(objectname)%00 -- refs/heads or the generated task-ref namespace; symbolic-ref -q <owned-task-ref> to reject symbolic ownership |
 | Tree/blob/commit RO | ls-tree -r -z -l --full-tree <full-commit>; cat-file -t/-s <full-object>; cat-file blob <full-blob>; cat-file commit <full-expected-commit> for exact recovery verification, output <=32 KiB |
@@ -126,6 +127,14 @@ include executable trap helpers and assert their markers remain absent. Passing
 global flags during design research; full profile enforcement remains unimplemented.
 
 ## Boundaries and references
+
+Native attribute checks use Git's own logical-variable interface, including a test
+counter-probe with system attributes enabled. This verifies the installed Git's
+interpretation of the control, without modifying its system configuration. See
+[git-var](https://git-scm.com/docs/git-var). Failure to expose the required controls
+is capability_unavailable; no flag is silently dropped. Fixture planning uses the
+same profile-backed source inspector, while existing planning/execution defaults
+remain unchanged.
 
 Use data-model.md's existing byte/count/deadline limits. This profile suppresses
 specified Git automation, not arbitrary OS/network access by a hostile local process

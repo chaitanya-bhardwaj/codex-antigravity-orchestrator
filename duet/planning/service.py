@@ -94,8 +94,15 @@ def inspect_source(project, selected_files):
 
 
 class PlanningService:
-    def __init__(self, directory):
+    def __init__(self, directory, *, source_inspector=None):
+        if source_inspector is not None and not callable(source_inspector):
+            raise TypeError('Source inspector must be a trusted synchronous callable')
         self.store = Store(directory)
+        self._source_inspector = source_inspector
+
+    def _inspect_source(self, project, selected_files):
+        inspector = inspect_source if self._source_inspector is None else self._source_inspector
+        return inspector(project, selected_files)
 
     def envelope(self, state, result):
         return {'schema_version': 1, 'session_id': state['session_id'], 'state_version': state['state_version'],
@@ -147,7 +154,7 @@ class PlanningService:
         if (not isinstance(request['selected_files'], list) or len(request['selected_files']) > 32
                 or any(not isinstance(item, str) for item in request['selected_files'])):
             fail('invalid_input', 'Invalid selected-file list')
-        context = (inspect_source(project, request['selected_files']) if effective['permissions']['read'] == 'allow'
+        context = (self._inspect_source(project, request['selected_files']) if effective['permissions']['read'] == 'allow'
                    else {'files': {}, 'git': {'root': None, 'head': None, 'dirty': None},
                          'limitations': 'Source inspection blocked by read permission'})
         with self.store.transaction(create=True) as state:
@@ -220,7 +227,7 @@ class PlanningService:
                 if request['refresh_context']:
                     if state['settings']['permissions']['read'] != 'allow':
                         fail('capability_unavailable', 'Context refresh requires scoped read permission')
-                    state['source_context'] = inspect_source(state['project_root'], state['selected_files'])
+                    state['source_context'] = self._inspect_source(state['project_root'], state['selected_files'])
             install_plan(state, copy.deepcopy(request['plan']))
             revise(state)
             return {'plan': state['plan']}
@@ -245,7 +252,7 @@ class PlanningService:
             blockers = readiness(state)
             if blockers:
                 fail('unresolved_questions' if 'unresolved_questions' in blockers else 'readiness_blocked', ', '.join(blockers))
-            if state['source_context'] != inspect_source(state['project_root'], state['selected_files']):
+            if state['source_context'] != self._inspect_source(state['project_root'], state['selected_files']):
                 fail('stale_context', 'Selected source context changed; generate a fresh plan')
             if request['confirmed_digest'] != digest(content(state)):
                 fail('stale_approval', 'Displayed plan/settings digest changed')
@@ -285,7 +292,7 @@ class PlanningService:
                 self._generation_authority(state, request)
                 uncertain = unresolved_attempts(state)
                 instructions, prompt_digest = load_prompt(), prompt_identity()
-                context = inspect_source(state['project_root'], state['selected_files'])
+                context = self._inspect_source(state['project_root'], state['selected_files'])
                 if context != state['source_context']:
                     state['source_context'] = context
                     revise(state)
@@ -351,7 +358,7 @@ class PlanningService:
             attempt = state['attempts'][attempt_id]
             if any(evidence[key] != attempt[key] for key in ('request_digest', 'input_digest')) or evidence['attempt_id'] != attempt_id:
                 fail('invalid_state', 'Attempt evidence does not match its reservation')
-            fresh = inspect_source(state['project_root'], state['selected_files'])
+            fresh = self._inspect_source(state['project_root'], state['selected_files'])
             stale = attempt['input_digest'] != digest(content(state)) or fresh != state['source_context']
             if not stale:
                 install_plan(state, copy.deepcopy(evidence['plan']))
@@ -425,7 +432,7 @@ class PlanningService:
         if code:
             fail('git_init_uncertain', 'Git init did not confirm success; inspect local metadata')
         with self.store.transaction() as latest:
-            latest['source_context'] = inspect_source(latest['project_root'], latest['selected_files'])
+            latest['source_context'] = self._inspect_source(latest['project_root'], latest['selected_files'])
             revise(latest)
             latest['state_version'] += 1
             result = self.envelope(latest, {'git_initialized': True, 'created_commit': False, 'created_remote': False})
@@ -443,7 +450,7 @@ class PlanningService:
             fail('invalid_input', 'Export must be separate from project and authoritative session storage')
         target.mkdir(parents=True, exist_ok=False, mode=0o700)
         context_current = (state['settings']['permissions']['read'] == 'allow' and
-                           state['source_context'] == inspect_source(state['project_root'], state['selected_files']))
+                           state['source_context'] == self._inspect_source(state['project_root'], state['selected_files']))
         approved = state['plan_approval'] is not None and context_current
         handoff = {'schema_version': 1, 'session_id': state['session_id'], 'plan_revision': state['plan_revision'],
                    'content_digest': digest(content(state)), 'content': content(state), 'approval': state['plan_approval'],

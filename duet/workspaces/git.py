@@ -10,6 +10,7 @@ from pathlib import Path
 import shutil
 import tempfile
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 from ..planning.models import PlanningError, digest, fail
 from ..planning.service import read_selected_files
@@ -37,6 +38,19 @@ def nul_records(raw):
     return raw[:-1].split(b'\0')
 
 
+def controlled_source(project, selected_files):
+    """Synchronous profile-backed inspector, including callers in an async loop."""
+    def read():
+        with GitRepository(Path(project)) as git:
+            return git.source_context(selected_files)
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        return read()
+    with ThreadPoolExecutor(max_workers=1) as worker:
+        return worker.submit(read).result()
+
+
 class GitRepository:
     """Main-repository read handle; every operation has an exact internal argv form."""
     def __init__(self, project, *, require_clean=True):
@@ -50,6 +64,18 @@ class GitRepository:
         if not self.common.is_dir():
             fail('unsupported_repository', 'Use the main repository top level with a normal .git directory')
         self.repository_directory_identity = native_path(self.common)
+        self._open_profile()
+        try:
+            self.version = self._capability_version()
+            self._preflight()
+            self._verify_attribute_profile()
+            return self
+        except BaseException:
+            self.__exit__(None, None, None)
+            raise
+
+    def _open_profile(self):
+        """Shared controlled toolchain setup, also used by the fresh demo bootstrap."""
         executable = shutil.which('git')
         if executable is None:
             fail('capability_unavailable', 'Native Git is unavailable')
@@ -58,7 +84,7 @@ class GitRepository:
         native_path(Path(self.executable), directory=False)
         self.executable_digest = hashlib.sha256(Path(self.executable).read_bytes()).hexdigest()
         self.temporary = tempfile.TemporaryDirectory(prefix='duet-git-profile-')
-        self.private = Path(self.temporary.name)
+        self.private = Path(self.temporary.name).resolve()
         self.empty = self.private / 'empty'
         self.empty.write_bytes(b'')
         self.hooks = self.private / 'hooks'
@@ -77,18 +103,33 @@ class GitRepository:
         self.prefix.extend(('-C', str(self.project)))
         self.started = time.monotonic()
         self.sequence = 0
-        try:
-            self.version = self._text(('--version',))
-            self._preflight()
-            return self
-        except BaseException:
-            self.__exit__(None, None, None)
-            raise
 
     def __exit__(self, *args):
         if self.temporary:
             self.temporary.cleanup()
             self.temporary = None
+
+    def _verify_attribute_profile(self):
+        """Ask native Git whether system attributes are disabled and globals owned."""
+        try:
+            code, raw = self._read(('var', 'GIT_ATTR_SYSTEM'), allowed=(0, 1))
+            if code != 1 or raw:
+                fail('capability_unavailable', 'Git did not disable system attributes')
+            path = self._text(('var', 'GIT_ATTR_GLOBAL'))
+            if Path(path).resolve() != self.empty.resolve():
+                fail('capability_unavailable', 'Git did not select the owned empty global attributes')
+        except PlanningError as exc:
+            if exc.code == 'unsupported_repository':
+                raise PlanningError('capability_unavailable', 'Native Git cannot verify required attribute controls') from exc
+            raise
+
+    def _capability_version(self):
+        try:
+            return self._text(('--version',))
+        except PlanningError as exc:
+            if exc.code == 'unsupported_repository':
+                raise PlanningError('capability_unavailable', 'Native Git cannot use the required fixed profile flags') from exc
+            raise
 
     def _read(self, argv, *, limit=4 * 1024 * 1024, allowed=(0,), workspace=None, locked=True):
         """Private implementation detail, never a caller-controlled service interface."""

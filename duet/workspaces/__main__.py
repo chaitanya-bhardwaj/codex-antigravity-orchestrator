@@ -17,10 +17,19 @@ def main():
     try:
         parser = Parser(description='Duet task workspaces; builders and integration unavailable')
         parser.add_argument('command', choices=('show', 'preview-create', 'create',
-            'inspect', 'preview-capture', 'capture', 'reconcile', 'preview-remove', 'remove'))
-        parser.add_argument('--session', required=True)
+            'inspect', 'preview-capture', 'capture', 'reconcile', 'preview-remove', 'remove', 'demo'))
+        parser.add_argument('--session')
         parser.add_argument('--input')
         args = parser.parse_args()
+        if args.command == 'demo':
+            if args.session is not None or args.input is None:
+                raise PlanningError('invalid_input', 'demo requires only --input, without --session')
+            from .fixtures import demo
+            result = demo(read_json(args.input, 256 * 1024))
+            print(json.dumps(result, ensure_ascii=True, allow_nan=False))
+            return 0
+        if args.session is None:
+            raise PlanningError('invalid_input', 'Workspace controls require --session')
         if (args.command == 'show') != (args.input is None):
             raise PlanningError('invalid_input', 'show takes no input; other controls require --input')
         service = WorkspaceService(args.session)

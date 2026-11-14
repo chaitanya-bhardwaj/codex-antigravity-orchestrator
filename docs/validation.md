@@ -480,3 +480,42 @@ under current delete settings, partial unlock and post-removal save loss. The tw
 CLI cases passed the complete create/capture/reconcile/remove/removed-inspection and
 replay journey. Removed inspection reports live_working_copy=false, not a live clean
 diff. No agents were called. Native full-suite results follow actual CI completion.
+
+The cleanup commit e18b685 passed
+[native run 43585488266](https://github.com/chaitanya-bhardwaj/codex-antigravity-orchestrator/actions/runs/43585488266).
+Every job ran 193 tests: Windows had 192 passes and one POSIX-only skip; Linux had
+191 passes and two Windows-only skips. Git was 2.56.0.windows.4 on Windows and
+2.56.1 on Linux. Windows suite durations were 953.3/854.7 seconds; the final expanded
+matrix allowance is 25 minutes, retaining the same per-Git safety deadlines.
+
+## Spec004 final implementation and distribution checks, 2026-11-14
+
+The fresh-destination demo creates a fixed committed source, approved simulated plan,
+two independent real workspaces, an exact unreviewed candidate and a removed clean
+second copy. It reports preserved original files/index/refs, retained task refs,
+candidate run/task/base/tree/content identity, separate simulated reservations and
+zero actual agent calls. Existing/partial/relative destinations and extra settings,
+session or version arguments are refused; no old output is resumed or erased.
+
+Final native Windows targets passed: two demo cases, four capability cases, the
+additional controlled-inspector fixture, and the final attribute-control probe.
+SHA-256 capture/removal and binary bytes were verified. A real 5,001-file base is
+refused. Additional cases reject bare, linked, shallow, gitlink, conflicted, skip-flag,
+partial/promisor, sparse, custom and unsupported-extension repositories. Native Git
+reports system attributes disabled and the owned global file selected; an enabled
+counter-probe and configured executable diff trap verify those controls. The first
+capability run exposed test-fixture config contamination and stat-only Git diff noise;
+the corrected fixtures restore their own config directly and compare actual raw bytes.
+
+An optional trusted synchronous inspector now lets fixture planning/execution reuse
+the same controlled profile, including async planning through a dedicated I/O worker.
+Existing defaults are unchanged: all 29 planning and 28 execution regressions passed.
+Old Git/source-inspection helpers are trapped in the new injected-inspector test.
+
+A standalone wheel was built/installed without dependencies. Isolated Python with
+site-packages disabled ran help and the complete actual-Git demo with MCP unavailable,
+no runtime Spec Kit requirement, exact unreviewed content and preserved originals.
+The reproducible checker is tests/verify_workspace_distribution.py; each native CI
+job now builds and installs the wheel and runs this checker with -I -S after its suite.
+Final discovery contains 200 tests. The final native matrix and FR/SC handoff review
+remain pending until their actual results are recorded.

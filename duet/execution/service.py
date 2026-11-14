@@ -25,7 +25,8 @@ class ExecutionService(PlanningService):
             fail('plan_approval_required', 'Approve the current project plan first')
         if state['settings']['permissions']['read'] != 'allow':
             fail('capability_unavailable', 'Scoped context read unavailable')
-        approved(state, run, inspect_source(state['project_root'], state['selected_files']))
+        inspector = inspect_source if self._source_inspector is None else self._source_inspector
+        approved(state, run, inspector(state['project_root'], state['selected_files']))
 
     def _preview(self, state, value):
         self._approved(state)

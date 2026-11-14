@@ -24,6 +24,12 @@ shared call accounting and uncertain-attempt reconciliation. The
 [offline execution demo](specs/003-execution-contracts/quickstart.md) uses deterministic
 fixtures only; it does not invoke Antigravity or build a project.
 
+The [workspace demo](specs/004-task-workspaces/quickstart.md) now uses actual Git:
+two separate task copies, an exact unreviewed candidate, evidence-based recovery and
+confirmed clean-copy removal with retained history. It needs Python and Git, without
+agent accounts, MCP or a runtime Spec Kit installation. These are workspace controls;
+real building, review, acceptance and integration remain later work.
+
 See the [visual guide](docs/design/visuals/README.md) for current architecture,
 planned project-building flows and editable Excalidraw interaction wireframes.
 

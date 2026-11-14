@@ -1,7 +1,7 @@
 # Task Workspace Validation Guide
 
-**Status**: Creation, live inspection and exact unreviewed candidate capture are implemented.
-Reconciliation and confirmed clean removal are implemented; the full demo remains planned.
+**Status**: All workspace lifecycle controls and the fixed actual-Git offline demo are implemented.
+Final native-matrix verification is recorded in docs/validation.md.
 No live agent or remote repository access is needed or authorized by these controls.
 
 ## Foundation checkpoint
@@ -11,7 +11,7 @@ controlled inspection and durable two-store mutation helpers have native tests.
 Worktree registration/materialization use the journal and native cleanup proof.
 Creation saves exact session/run/task, root, branch, base and slot identities;
 readiness does not accept a task or start an agent. Full command/capability coverage,
-the full demo and integrated building remain pending.
+real integrated building remains a later feature.
 
 ## Prerequisites
 
@@ -149,7 +149,7 @@ complete removal can be reconciled from matching absence and stopped-process evi
 inspect on a removed record verifies retained history/absence and returns
 live_working_copy=false with no live file diff; it does not invent a clean working tree.
 
-## Planned offline demo after implementation
+## Run the offline workspace demo
 
 ```powershell
 python -m duet.workspaces demo --input .duet-local/workspace-demo-request.json
@@ -161,10 +161,23 @@ Do not pass --session or an expected version to this bootstrap. Its fixture crea
 a disposable committed source repository, sibling session and work-root. Existing
 output is refused, including partial output from a failed run.
 
-The report must show actual_git=true, simulated_lead=true and agent_calls=0. This
-is a workspace/candidate demonstration, not a real builder or accepted project.
-Publish concrete tested request examples at implementation time, not untested
-copy-and-paste commands masquerading as a working feature.
+Example request file (the parent C:/DuetDemos must already exist, and first must not):
+
+```json
+{
+  "operation_id": "workspace-demo-first",
+  "destination": "C:/DuetDemos/first"
+}
+```
+
+On Linux, choose a fresh native absolute destination such as /tmp/duet-workspace-first.
+The same module command accepts the request. Keep request and output files private.
+
+The report shows actual_git=true, simulated_lead=true and agent_calls=0. It includes
+exact candidate base/task/parent/tree/content identity, preserved source/index/starting
+refs, two independent copies, retained refs and clean-copy removal. Simulated planning
+reservations are displayed separately; no ledger is reset and no model service is
+invoked. This demonstrates workspace mechanics, not a real builder or accepted project.
 
 ## Acceptance journey
 
