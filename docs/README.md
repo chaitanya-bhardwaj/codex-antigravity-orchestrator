@@ -11,7 +11,7 @@ orchestrator. Codex leads initially; Antigravity builds. Claude Code is planned 
 | MCP list/prepare/start/status/report/cancel wrapper | Implemented; native Windows/Linux SDK matrix and Windows Codex host verified |
 | Project planning and plan approval | Implemented; automated Windows/Linux checks and one Windows live-account planning trial passed |
 | Execution permissions, shared budgets and recovery | Implemented with deterministic fixtures; real building unavailable; see validation for current platform proof |
-| Task workspace preview, creation and saved status | Implemented first story; separate Git working copies with no builder or acceptance; capture/reconciliation/removal remain planned |
+| Task workspace creation, inspection and candidate capture | Separate Git working copies and exact unreviewed candidate commits; no builder or acceptance; reconciliation/removal remain planned |
 | Project editing, parallel builders, accepted commits, independent runtime | Planned |
 | Claude Code as lead | Later planned capability |
 | Public documentation website | Planned; these Markdown pages are its content source |
@@ -57,7 +57,7 @@ Implementation order differs from document numbering. MCP bootstrap 002 comes fi
 1. [002 MCP bootstrap specification](../specs/002-mcp-bootstrap/spec.md)
 2. [001 intake/planning specification](../specs/001-project-planning/spec.md)
 3. [003 execution contracts specification](../specs/003-execution-contracts/spec.md), [technical plan](../specs/003-execution-contracts/plan.md) and [offline demo](../specs/003-execution-contracts/quickstart.md); execution uses deterministic fixtures only
-4. [004 isolated task workspaces specification](../specs/004-task-workspaces/spec.md), [technical plan](../specs/004-task-workspaces/plan.md) and [creation guide](../specs/004-task-workspaces/quickstart.md); creation controls implemented, remaining stories pending
+4. [004 isolated task workspaces specification](../specs/004-task-workspaces/spec.md), [technical plan](../specs/004-task-workspaces/plan.md) and [workspace guide](../specs/004-task-workspaces/quickstart.md); creation/capture controls implemented, recovery and cleanup pending
 
 Feature plans are proposed engineering designs. Only the constitution and explicit
 product decisions are ratified; writing a design does not make it a shipped feature.

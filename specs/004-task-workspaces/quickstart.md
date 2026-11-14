@@ -1,7 +1,7 @@
 # Task Workspace Validation Guide
 
-**Status**: Preview/create/show are implemented for the first workspace story.
-Candidate capture, reconciliation, removal and the full demo remain planned.
+**Status**: Creation, live inspection and exact unreviewed candidate capture are implemented.
+Reconciliation, removal and the full demo remain planned.
 No live agent or remote repository access is needed or authorized by these controls.
 
 ## Foundation checkpoint
@@ -11,7 +11,7 @@ controlled inspection and durable two-store mutation helpers have native tests.
 Worktree registration/materialization use the journal and native cleanup proof.
 Creation saves exact session/run/task, root, branch, base and slot identities;
 readiness does not accept a task or start an agent. Full command/capability coverage,
-capture/reconciliation/removal and integrated building remain pending.
+reconciliation/removal and integrated building remain pending.
 
 ## Prerequisites
 
@@ -72,8 +72,37 @@ requests replay their original response before version checks. An uncertain requ
 cannot be retried as new Git work. Preserve partial folders, branches and metadata;
 reconciliation/cleanup controls are not yet available at this checkpoint.
 
-Only show, preview-create and create are exposed. No builder, candidate acceptance,
-merge, push, deployment or OS sandbox is provided here.
+## Inspect and save a candidate
+
+Use the returned workspace_id to inspect the actual task files. inspect.json contains
+only workspace_id. Inspection reports changes since the latest candidate and original
+base, binary markers, ownership and authority_current. An incomplete inspection
+returns inspection_complete=false and blockers; it never reports an empty clean diff.
+
+```powershell
+python -m duet.workspaces inspect --session C:/duet-runs/session --input inspect.json
+python -m duet.workspaces preview-capture --session C:/duet-runs/session --input preview-capture.json
+python -m duet.workspaces capture --session C:/duet-runs/session --input capture.json
+```
+
+preview-capture.json contains workspace_id and the current expected_state_version.
+It displays exact changes, parent, content/index identities, required categories
+and the fixed Duet checkpoint attribution. For capture.json add a fresh operation_id
+and confirmed_digest equal to result.confirmation_digest. Confirmation must be
+covered by actual session authority. Changes after preview require a new preview.
+
+Capture saves allowed raw bytes through a private index, creates a one-parent commit
+and moves only the task branch. The original source/index/branch remain untouched.
+New files must be explicitly listed in policy; unknown, private, ignored, oversized,
+unsupported or staged content blocks capture. Deletions require both path scope and
+delete permission. Current explicit denies override confirmation.
+
+The returned candidate is unreviewed. A later capture uses it as parent, preserving
+earlier candidates. An unchanged capture records no_change without another commit.
+Exact completed requests replay without running Git again. An interruption retains
+uncertainty and files; recovery controls remain unavailable at this checkpoint.
+
+No builder, candidate acceptance, merge, push, deployment or OS sandbox is provided.
 
 ## Planned offline demo after implementation
 

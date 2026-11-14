@@ -372,3 +372,46 @@ remain open. Capture, live diff inspection, reconciliation, removal, real builde
 accepted commits and expanded MCP are not available in this checkpoint. Native CI
 for this new creation slice is recorded after its actual run; passing earlier native
 foundations does not substitute for that evidence or complete spec004.
+
+The creation commit f46803d subsequently passed all four native Windows/Linux
+Python 3.11/3.13 jobs in
+[run 43577271009](https://github.com/chaitanya-bhardwaj/codex-antigravity-orchestrator/actions/runs/43577271009).
+
+## Spec004 candidate capture checkpoint, 2026-11-14
+
+The workspace CLI adds inspect, preview-capture and capture. Inspection compares
+bounded raw files with both the latest recorded parent and original base, checks
+the real registration/index/slot/root provenance and labels binary or incomplete
+inventories. Stale source authority does not prevent read-only task inspection.
+Capture binds current permissions, scope, content, parent, index and fixed Duet
+attribution. Private bytes/index produce an exact one-parent unreviewed candidate;
+the expected commit is saved before commit-tree and expected-old task-ref publication.
+An exclusive native index.lock prevents overwriting cooperative external staging.
+Prior candidates remain immutable; no-change and completed replay create no commit.
+
+Offline tests cover text/binary additions and edits, scoped deletions, exact parent
+chaining, fixed attribution, no change, replay, staged/out-of-scope/private/ignored/
+oversized data, changed confirmation/slot/ref, post-publication interruption and
+external staging. Source files/index/starting HEAD and usage remain unchanged.
+Reopened capture rejects a copied replacement of the original Git directory by
+comparing its native identity with the durable creation intent.
+Simulated execution explicitly refuses real workspace tasks before reserving calls.
+The first expanded run found a test that edited settings without invalidating the
+old approval. Snapshot validation correctly rejected it. The corrected test uses
+configure and plan approval, and its isolated rerun passed.
+
+A wheel built and installed offline into a fresh private directory passed an
+actual-file workspace/candidate journey with site-packages disabled, MCP unavailable
+and no runtime Spec Kit. Separate CLI status, original index/source/sentinel and
+agent usage were preserved. Live agent calls were zero.
+
+The native Windows Python 3.14 full suite passed: 176 tests, 175 passes and one
+POSIX-only skip (519.6 seconds). The final copied-directory refusal regression
+also passed after the persistent identity check was added. The final reviewed wheel
+passed the installed journey above. All 69 relative links in changed Markdown files
+resolved. CI's overall job allowance is now 15 minutes for the expanded native suite;
+per-command and per-operation Git deadlines are unchanged.
+
+Native CI results for this milestone are recorded after actual completion.
+Reconciliation, removal and the full installed demo remain
+pending; this checkpoint does not complete spec004 or implement a real builder.

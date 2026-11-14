@@ -55,7 +55,7 @@ not shell substitution. NUL-delimited output is decoded strictly with explicit l
 | Index/untracked RO | ls-files -z --stage; ls-files -v -z; ls-files --others --exclude-standard -z; ls-files --others --ignored --exclude-standard -z |
 | Diff RO | diff-index --cached --raw -z --no-renames --no-ext-diff --no-textconv <full-parent>; diff-files --raw -z --no-renames --no-ext-diff --no-textconv; diff-tree --no-commit-id -r --raw -z --no-renames --no-ext-diff --no-textconv <full-parent> <full-candidate> |
 | New task metadata | worktree add --no-checkout --lock --reason <owned-reason> -b <derived-branch> <derived-path> <full-base> |
-| Owned worktree index only | read-tree <verified-base-or-candidate>; checkout-index --all only for empty just-created materialization, without --force or -u |
+| Owned worktree index only | read-tree <verified-base> and checkout-index --all only for empty just-created materialization, without --force or -u; conditional native index replacement for capture as described below |
 | Private candidate index only | read-tree <full-parent>; update-index -z --index-info with generated mode/blob/path records; write-tree |
 | Candidate objects | hash-object -w --no-filters --stdin over captured bytes; commit-tree <full-tree> -p <full-parent> with the fixed persisted attribution/message |
 | Owned task ref only | update-ref --no-deref <owned-task-ref> <expected-new-commit> <expected-old-parent> |
@@ -66,6 +66,16 @@ zero. Deletion uses mode 0 and an object-format-sized zero ID. New files use 100
 unchanged existing 100755 may be preserved, never introduced or changed. No index
 mutation is permitted through a starting-repository handle. Ref updates are limited
 to the derived direct task ref; existing user refs are never update targets.
+
+Capture synchronizes its task index through Git's exclusive `index.lock` protocol.
+After publication, save the expected private-index digest and sync phase, acquire
+only the verified task Git directory's index.lock with exclusive creation, compare
+the existing index bytes with the displayed digest, fsync the prepared bytes and
+replace that index. This avoids a check-then-read-tree race that could overwrite
+external staging. A pre-existing lock or changed index leaves publication uncertain;
+neither is overwritten. No new Git subprocess is launched for this native metadata
+step. Record successful synchronization before attaching the candidate. These locks
+coordinate cooperative Git writers; they cannot freeze arbitrary outside processes.
 
 The fixed for-each-ref format still adds one LF after each NUL-terminated record;
 parse and validate that separator explicitly. Paths/refs cannot contain control

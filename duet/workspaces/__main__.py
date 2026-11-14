@@ -16,7 +16,8 @@ class Parser(argparse.ArgumentParser):
 def main():
     try:
         parser = Parser(description='Duet task workspaces; builders and integration unavailable')
-        parser.add_argument('command', choices=('show', 'preview-create', 'create'))
+        parser.add_argument('command', choices=('show', 'preview-create', 'create',
+            'inspect', 'preview-capture', 'capture'))
         parser.add_argument('--session', required=True)
         parser.add_argument('--input')
         args = parser.parse_args()
@@ -27,7 +28,9 @@ def main():
             result = service.show()
         else:
             request = read_json(args.input, 256 * 1024)
-            result = (service.preview_create if args.command == 'preview-create' else service.create)(request)
+            controls = {'preview-create': service.preview_create, 'create': service.create,
+                'inspect': service.inspect, 'preview-capture': service.preview_capture, 'capture': service.capture}
+            result = controls[args.command](request)
         print(json.dumps(result, ensure_ascii=True, allow_nan=False))
         return 0
     except PlanningError as exc:

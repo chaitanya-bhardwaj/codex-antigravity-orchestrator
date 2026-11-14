@@ -26,7 +26,12 @@ def object_id(value, object_format):
 
 def portable_path(value, *, private=True):
     string(value, 512)
-    if len(value.encode('utf-8')) > 512 or '\\' in value or ':' in value:
+    try:
+        encoded = value.encode('utf-8')
+    except UnicodeError as exc:
+        from ..planning.models import PlanningError
+        raise PlanningError('path_unsupported', 'Expected a UTF-8 path') from exc
+    if len(encoded) > 512 or '\\' in value or ':' in value:
         fail('path_unsupported', 'Expected a portable relative path')
     parts = value.split('/')
     for part in parts:
@@ -237,6 +242,11 @@ def validate_workspaces(state):
                 fail('invalid_state', 'Mutation belongs to another repository')
         elif mutation['kind'] != 'create':
             fail('invalid_state', 'Mutation refers to an unknown workspace')
+        for key in ('expected_tree', 'expected_commit'):
+            if key in mutation:
+                if mutation['kind'] != 'capture' or mutation['workspace_id'] not in records:
+                    fail('invalid_state', 'Only a candidate capture can bind expected objects')
+                object_id(mutation[key], records[mutation['workspace_id']]['repository']['object_format'])
         run = state['execution']['runs'][mutation['run_id']]
         if mutation['authority_digest'] != digest({'approval': run['approval_id'],
                 'plan': run['approved_digest'], 'manifest': run['manifest_digest']}):

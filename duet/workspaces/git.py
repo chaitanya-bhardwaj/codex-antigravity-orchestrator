@@ -39,8 +39,9 @@ def nul_records(raw):
 
 class GitRepository:
     """Main-repository read handle; every operation has an exact internal argv form."""
-    def __init__(self, project):
+    def __init__(self, project, *, require_clean=True):
         self.project = Path(project)
+        self.require_clean = require_clean
         self.temporary = None
 
     def __enter__(self):
@@ -89,7 +90,7 @@ class GitRepository:
             self.temporary.cleanup()
             self.temporary = None
 
-    def _read(self, argv, *, limit=4 * 1024 * 1024, allowed=(0,)):
+    def _read(self, argv, *, limit=4 * 1024 * 1024, allowed=(0,), workspace=None):
         """Private implementation detail, never a caller-controlled service interface."""
         remaining = 120 - (time.monotonic() - self.started)
         if remaining <= 0:
@@ -97,7 +98,10 @@ class GitRepository:
         self.sequence += 1
         log = self.private / ('read-' + str(self.sequence))
         try:
-            result = asyncio.run(run_process([*self.prefix, *argv], self.project, log,
+            cwd = self.project if workspace is None else Path(workspace['path'])
+            if workspace is not None:
+                self.workspace_ownership(workspace)
+            result = asyncio.run(run_process([*self.prefix[:-1], str(cwd), *argv], cwd, log,
                 min(30, remaining), env=self.env, output_limit=limit + 65536))
             raw = log.with_suffix('.stdout').read_bytes()
             error_size = log.with_suffix('.stderr').stat().st_size
@@ -188,6 +192,8 @@ class GitRepository:
                 fail('unsupported_repository', 'Unsupported or oversized ref inventory')
         self._reject_working_attributes()
         self.tree = self.read_tree(self.base)
+        if not self.require_clean:
+            return
         _, index = self._read(('ls-files', '-z', '--stage'))
         stage_entries = {}
         for entry in nul_records(index):
@@ -281,7 +287,10 @@ class GitRepository:
     def source_context(self, selected_files):
         files = read_selected_files(str(self.project), selected_files)
         for name, value in files.items():
-            if name not in self.tree or hashlib.sha256(self.blob(self.tree[name]['oid'])).hexdigest() != value['sha256']:
+            raw = value['text'].encode('utf-8')
+            oid = hashlib.new(self.object_format, b'blob ' + str(len(raw)).encode() + b'\0' + raw).hexdigest()
+            if (name not in self.tree or oid != self.tree[name]['oid']
+                    or hashlib.sha256(raw).hexdigest() != value['sha256']):
                 fail('stale_context', 'Selected source is not reproducible from the committed base')
         return {'files': files, 'git': {'root': str(self.project), 'head': self.base, 'dirty': '',
             'available': True}, 'limitations': 'Selected files only; not a complete source audit'}
@@ -326,6 +335,157 @@ class GitRepository:
         if current:
             fail('capability_unavailable', 'Unterminated worktree registration')
         return result
+
+
+    def workspace_ownership(self, record):
+        path = Path(record['path'])
+        ref = record['task_ref']
+        reason = 'duet:' + record['session_id'] + ':' + record['id']
+        native_path(path)
+        pointer = path / '.git'
+        native_path(pointer, directory=False)
+        with pointer.open('rb') as stream:
+            raw = stream.read(4097)
+        if len(raw) > 4096 or not raw.startswith(b'gitdir: '):
+            fail('ownership_mismatch', 'Worktree Git pointer is invalid')
+        git_dir = Path(raw[8:].decode('utf-8').strip())
+        git_dir = (path / git_dir).resolve() if not git_dir.is_absolute() else git_dir.resolve()
+        native_path(git_dir)
+        if git_dir.parent != self.common / 'worktrees':
+            fail('ownership_mismatch', 'Worktree registration is outside its repository')
+        common_pointer = git_dir / 'commondir'
+        native_path(common_pointer, directory=False)
+        with common_pointer.open('rb') as stream:
+            common_raw = stream.read(4097)
+        if len(common_raw) > 4096:
+            fail('ownership_mismatch', 'Worktree common-directory pointer exceeds its bound')
+        common = Path(common_raw.decode('utf-8').strip())
+        common = (git_dir / common).resolve() if not common.is_absolute() else common.resolve()
+        if common != self.common or (git_dir / 'config.worktree').exists():
+            fail('ownership_mismatch', 'Worktree would load a different repository configuration')
+        backlink = git_dir / 'gitdir'
+        native_path(backlink, directory=False)
+        with backlink.open('rb') as stream:
+            back_raw = stream.read(4097)
+        if len(back_raw) > 4096 or Path(back_raw.decode('utf-8').strip()).resolve() != pointer:
+            fail('ownership_mismatch', 'Worktree registration does not point back to its owned path')
+        matching = [r for r in self.registrations() if Path(r['worktree']).resolve() == path]
+        if len(matching) != 1 or matching[0].get('branch') != ref or matching[0].get('locked') != reason:
+            fail('ownership_mismatch', 'Worktree registration/ref/lock reason changed')
+        if self.refs().get(ref) != matching[0]['HEAD']:
+            fail('ownership_mismatch', 'Owned branch and worktree tip differ')
+        code, _ = self._read(('symbolic-ref', '-q', ref), allowed=(0, 1))
+        if code == 0:
+            fail('ownership_mismatch', 'Owned task ref became symbolic')
+        return {**matching[0], 'git_dir': str(git_dir)}
+
+    def inspect_workspace(self, record):
+        """Read raw files and index; never refresh an index or run content filters."""
+        proof = self.workspace_ownership(record)
+        if (proof['git_dir'] != record['worktree_git_dir']
+                or proof['HEAD'] != record['current_parent']):
+            fail('ownership_mismatch', 'Task registration or tip differs from the saved candidate')
+        git_dir = Path(proof['git_dir'])
+        for name in ('MERGE_HEAD', 'CHERRY_PICK_HEAD', 'REVERT_HEAD', 'rebase-merge',
+                     'rebase-apply', 'sequencer', 'info/sparse-checkout'):
+            if (git_dir / name).exists():
+                fail('unsupported_repository', 'Task has unsupported active Git state')
+        parent = self.read_tree(record['current_parent'])
+        index = self.index_bytes(git_dir)
+        _, raw = self._read(('ls-files', '-z', '--stage'), workspace=record)
+        actual = {}
+        for entry in nul_records(raw):
+            try:
+                metadata, name = entry.split(b'\t', 1)
+                mode, oid, stage = metadata.decode('ascii').split(' ')
+                name = name.decode('utf-8')
+                portable_path(name, private=False)
+                object_id(oid, self.object_format)
+            except (ValueError, UnicodeError) as exc:
+                raise PlanningError('capability_unavailable', 'Malformed task index inventory') from exc
+            if stage != '0' or name in actual:
+                fail('workspace_staged', 'Task index contains conflicts or duplicate entries')
+            actual[name] = {'mode': mode, 'oid': oid}
+        if actual != {name: {key: item[key] for key in ('mode', 'oid')} for name, item in parent.items()}:
+            fail('workspace_staged', 'Task index differs from its recorded parent')
+        _, flags = self._read(('ls-files', '-v', '-z'), workspace=record)
+        if any(not entry.startswith(b'H ') for entry in nul_records(flags)):
+            fail('unsupported_repository', 'Task has unsupported index flags')
+        _, ignored_raw = self._read(('ls-files', '--others', '--ignored', '--exclude-standard', '-z'), workspace=record)
+        try:
+            ignored = [name.decode('utf-8') for name in nul_records(ignored_raw)]
+        except UnicodeError as exc:
+            raise PlanningError('path_unsupported', 'Ignored path is not UTF-8') from exc
+        files, total, count = {}, 0, 0
+        root = Path(record['path'])
+        for directory, dirs, names in os.walk(root, followlinks=False):
+            for name in (*dirs, *names):
+                if Path(directory) == root and name == '.git':
+                    continue
+                count += 1
+                if count > 10000:
+                    fail('quota_exceeded', 'Task inventory exceeds its path bound')
+                path = Path(directory) / name
+                relative = path.relative_to(root).as_posix()
+                portable_path(relative, private=False)
+                identity = native_path(path, directory=path.is_dir())
+                if name.casefold() == '.gitattributes':
+                    fail('unsupported_repository', 'Task attributes are unsupported')
+                if path.is_dir():
+                    continue
+                before = path.stat()
+                with path.open('rb') as stream:
+                    content = stream.read(8 * 1024 * 1024 + 1)
+                after = path.stat()
+                if ((before.st_size, before.st_mtime_ns, before.st_ino) !=
+                        (after.st_size, after.st_mtime_ns, after.st_ino)):
+                    fail('stale_context', 'Task changed during inspection')
+                total += len(content)
+                if len(content) > 8 * 1024 * 1024 or total > 128 * 1024 * 1024 or len(files) >= 5000:
+                    fail('quota_exceeded', 'Task content exceeds inventory bounds')
+                mode = parent.get(relative, {}).get('mode', '100644')
+                if os.name != 'nt' and bool(after.st_mode & 0o111) != (mode == '100755'):
+                    fail('path_unsupported', 'Executable mode edits are unsupported')
+                oid = hashlib.new(self.object_format, b'blob ' + str(len(content)).encode() + b'\0' + content).hexdigest()
+                try:
+                    content.decode('utf-8')
+                    binary = b'\0' in content
+                except UnicodeError:
+                    binary = True
+                files[relative] = {'mode': mode, 'oid': oid, 'size': len(content),
+                    'sha256': hashlib.sha256(content).hexdigest(), 'binary': binary,
+                    'file_identity': identity, 'mtime_ns': after.st_mtime_ns}
+            if Path(directory) == root:
+                dirs[:] = [name for name in dirs if name != '.git']
+        if len({name.casefold() for name in files}) != len(files):
+            fail('path_unsupported', 'Task contains case-colliding paths')
+        def changes(tree):
+            result = {}
+            for name in sorted(set(tree) | set(files)):
+                item, old = files.get(name), tree.get(name)
+                if item is None:
+                    result[name] = {'kind': 'delete', 'mode': old['mode'], 'oid': None,
+                                    'size': 0, 'sha256': None, 'binary': False}
+                elif old is None or item['oid'] != old['oid'] or item['mode'] != old['mode']:
+                    result[name] = {'kind': 'add' if old is None else 'edit', **item}
+            return result
+        if self.index_bytes(git_dir) != index or self.workspace_ownership(record) != proof:
+            fail('stale_context', 'Task index or tip changed during inspection')
+        return {'registration': proof, 'index_digest': hashlib.sha256(index).hexdigest(),
+            'changes': changes(parent), 'changes_from_base': changes(self.read_tree(record['base_commit'])),
+            'ignored_paths': sorted(ignored), 'inventory_digest': digest(files)}
+
+    @staticmethod
+    def index_bytes(git_dir):
+        path = Path(git_dir) / 'index'
+        native_path(path, directory=False)
+        with path.open('rb') as stream:
+            raw = stream.read(4 * 1024 * 1024 + 1)
+        if len(raw) > 4 * 1024 * 1024:
+            fail('quota_exceeded', 'Task index exceeds its byte bound')
+        if (Path(git_dir) / 'index.lock').exists():
+            fail('workspace_busy', 'Task index has another writer')
+        return raw
 
 
 class GitWorkspaceWriter:
@@ -422,7 +582,8 @@ class GitWorkspaceWriter:
             mutation, _ = self.journal._matching(state)
         WorkspaceService(self.journal.store.root).authorized(state, mutation['run_id'], mutation['task_id'],
             self.git, owning_operation=self.journal.operation_id)
-        if native_path(self.root) != self.header['directory_identity']:
+        if (native_path(self.root) != self.header['directory_identity']
+                or bounded_json(self.root / '.duet-root.json', 4096) != self.header):
             fail('ownership_mismatch', 'Root directory changed')
         if hashlib.sha256(Path(self.git.executable).read_bytes()).hexdigest() != self.git.executable_digest:
             fail('capability_unavailable', 'Git executable changed')
@@ -472,43 +633,8 @@ class GitWorkspaceWriter:
         return raw
 
     def ownership(self):
-        native_path(self.path)
-        pointer = self.path / '.git'
-        native_path(pointer, directory=False)
-        with pointer.open('rb') as stream:
-            raw = stream.read(4097)
-        if len(raw) > 4096 or not raw.startswith(b'gitdir: '):
-            fail('ownership_mismatch', 'Worktree Git pointer is invalid')
-        git_dir = Path(raw[8:].decode('utf-8').strip())
-        git_dir = (self.path / git_dir).resolve() if not git_dir.is_absolute() else git_dir.resolve()
-        native_path(git_dir)
-        if git_dir.parent != self.git.common / 'worktrees':
-            fail('ownership_mismatch', 'Worktree registration is outside its repository')
-        common_pointer = git_dir / 'commondir'
-        native_path(common_pointer, directory=False)
-        with common_pointer.open('rb') as stream:
-            common_raw = stream.read(4097)
-        if len(common_raw) > 4096:
-            fail('ownership_mismatch', 'Worktree common-directory pointer exceeds its bound')
-        common = Path(common_raw.decode('utf-8').strip())
-        common = (git_dir / common).resolve() if not common.is_absolute() else common.resolve()
-        if common != self.git.common or (git_dir / 'config.worktree').exists():
-            fail('ownership_mismatch', 'Worktree would load a different repository configuration')
-        backlink = git_dir / 'gitdir'
-        native_path(backlink, directory=False)
-        with backlink.open('rb') as stream:
-            back_raw = stream.read(4097)
-        if len(back_raw) > 4096 or Path(back_raw.decode('utf-8').strip()).resolve() != pointer:
-            fail('ownership_mismatch', 'Worktree registration does not point back to its owned path')
-        matching = [r for r in self.git.registrations() if Path(r['worktree']).resolve() == self.path]
-        if len(matching) != 1 or matching[0].get('branch') != self.ref or matching[0].get('locked') != self.reason:
-            fail('ownership_mismatch', 'Worktree registration/ref/lock reason changed')
-        if self.git.refs().get(self.ref) != matching[0]['HEAD']:
-            fail('ownership_mismatch', 'Owned branch and worktree tip differ')
-        code, _ = self.git._read(('symbolic-ref', '-q', self.ref), allowed=(0, 1))
-        if code == 0:
-            fail('ownership_mismatch', 'Owned task ref became symbolic')
-        return {**matching[0], 'git_dir': str(git_dir)}
+        return self.git.workspace_ownership({'path': str(self.path), 'task_ref': self.ref,
+            'session_id': self.session_id, 'id': self.workspace_id})
 
     def create(self):
         if self.kind != 'create':
@@ -538,3 +664,100 @@ class GitWorkspaceWriter:
             oid = hashlib.new(self.git.object_format, b'blob ' + str(len(raw)).encode() + b'\0' + raw).hexdigest()
             if len(raw) > 8 * 1024 * 1024 or oid != item['oid']:
                 fail('workspace_uncertain', 'Materialized source does not match the approved base')
+
+    def candidate(self, record, captured, manifest, attribution, message):
+        if self.kind != 'capture' or self.ownership()['HEAD'] != record['current_parent']:
+            fail('ownership_mismatch', 'Candidate intent does not own the recorded parent')
+        index = self.journal.artifacts / 'index'
+        if index.exists():
+            fail('resource_conflict', 'Candidate private index already exists')
+        self._effect('seed-candidate-index', ('read-tree', record['current_parent']), index=index)
+        entries = []
+        for name, item in captured['changes'].items():
+            portable_path(name)
+            if item['kind'] == 'delete':
+                mode, oid = '0', '0' * len(record['current_parent'])
+            else:
+                path = self.journal.artifacts / manifest[name]
+                native_path(path, directory=False)
+                with path.open('rb') as stream:
+                    raw = stream.read(8 * 1024 * 1024 + 1)
+                if len(raw) != item['size'] or hashlib.sha256(raw).hexdigest() != item['sha256']:
+                    fail('evidence_conflict', 'Private captured bytes changed')
+                oid = object_id(self._effect('write-blob', ('hash-object', '-w', '--no-filters', '--stdin'),
+                    data=raw).decode('ascii').strip(), self.git.object_format)
+                if oid != item['oid']:
+                    fail('evidence_conflict', 'Written blob differs from the captured identity')
+                mode = item['mode']
+            entries.append((mode + ' ' + oid + '\t' + name + '\0').encode('utf-8'))
+        self._effect('populate-candidate-index', ('update-index', '-z', '--index-info'),
+                     index=index, data=b''.join(entries))
+        tree = object_id(self._effect('write-tree', ('write-tree',), index=index).decode('ascii').strip(),
+                         self.git.object_format)
+        seconds = attribution['GIT_AUTHOR_DATE']
+        body = ('tree ' + tree + '\nparent ' + record['current_parent']
+            + '\nauthor Duet <checkpoint@duet.invalid> ' + seconds
+            + '\ncommitter Duet <checkpoint@duet.invalid> ' + seconds + '\n\n' + message).encode('utf-8')
+        commit = hashlib.new(self.git.object_format,
+            b'commit ' + str(len(body)).encode() + b'\0' + body).hexdigest()
+        # The exact commit is durable before commit-tree, including lost stdout cases.
+        self.journal.checkpoint('expected-candidate', expected_tree=tree, expected_commit=commit)
+        actual = self._effect('write-commit', ('commit-tree', tree, '-p', record['current_parent']),
+            data=message.encode('utf-8'), attribution=attribution).decode('ascii').strip()
+        if actual != commit:
+            fail('evidence_conflict', 'Git candidate identity differs from the saved intent')
+        expected_tree = self.git.read_tree(record['current_parent'])
+        for name, item in captured['changes'].items():
+            if item['kind'] == 'delete':
+                expected_tree.pop(name, None)
+            else:
+                expected_tree[name] = {k: item[k] for k in ('mode', 'oid', 'size')}
+        if self.git.read_tree(commit) != expected_tree:
+            fail('evidence_conflict', 'Candidate tree differs from captured paths')
+        return tree, commit
+
+    def publish(self, record, commit):
+        if self.kind != 'capture' or self.ownership()['HEAD'] != record['current_parent']:
+            fail('ownership_mismatch', 'Owned task ref changed before publication')
+        self._effect('publish-candidate', ('update-ref', '--no-deref', self.ref, commit, record['current_parent']))
+        if self.ownership()['HEAD'] != commit:
+            fail('workspace_uncertain', 'Candidate publication could not be verified')
+
+    def sync_index(self, record, expected_digest):
+        """Replace only the owned index under Git's exclusive index.lock protocol."""
+        from .service import WorkspaceService
+        self.git._preflight()
+        with self.journal.store.transaction() as state:
+            mutation, _ = self.journal._matching(state)
+        WorkspaceService(self.journal.store.root).authorized(state, record['run_id'], record['task_id'],
+            self.git, owning_operation=self.journal.operation_id)
+        proof = self.ownership()
+        if proof['HEAD'] != mutation.get('expected_commit'):
+            fail('ownership_mismatch', 'Task tip changed before index synchronization')
+        index = Path(proof['git_dir']) / 'index'
+        prepared = self.git.index_bytes(self.journal.artifacts)
+        new_digest = hashlib.sha256(prepared).hexdigest()
+        self.journal.checkpoint('sync-index', index_digest=new_digest, index_synced=False)
+        lock_path = index.with_name('index.lock')
+        try:
+            stream = lock_path.open('xb')
+        except FileExistsError as exc:
+            raise PlanningError('workspace_busy', 'Task index has another writer') from exc
+        try:
+            with stream:
+                native_path(index, directory=False)
+                with index.open('rb') as source:
+                    existing = source.read(4 * 1024 * 1024 + 1)
+                if hashlib.sha256(existing).hexdigest() != expected_digest:
+                    fail('workspace_staged', 'Task index changed; external staging is retained')
+                stream.write(prepared)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(lock_path, index)
+        finally:
+            if lock_path.exists():
+                lock_path.unlink()
+        if hashlib.sha256(self.git.index_bytes(Path(proof['git_dir']))).hexdigest() != new_digest:
+            fail('workspace_uncertain', 'Task index changed after synchronization')
+        self.journal.checkpoint('index-synced', index_digest=new_digest, index_synced=True)
+        return new_digest

@@ -46,6 +46,23 @@ class WorkspaceCLITests(unittest.TestCase):
         self.assertEqual(self.planning._current()['schema_version'], 3)
         self.assertEqual((self.project / '.git/index').read_bytes(), self.original_index)
         self.assertEqual(self.planning._current()['usage'], self.original_usage)
+        (Path(record['path']) / 'main.py').write_bytes(b"print('cli candidate')\n")
+        code, inspected = self.invoke('inspect', {'workspace_id': request['workspace_id']})
+        self.assertEqual(code, 0, inspected)
+        self.assertTrue(inspected['result']['inspection_complete'])
+        self.assertEqual(inspected['result']['changed_paths'], ['main.py'])
+        proposed = {'workspace_id': request['workspace_id'],
+            'expected_state_version': self.planning._current()['state_version']}
+        code, preview = self.invoke('preview-capture', proposed)
+        self.assertEqual(code, 0, preview)
+        capture = {**proposed, 'operation_id': 'cli-capture',
+            'confirmed_digest': preview['result']['confirmation_digest']}
+        code, candidate = self.invoke('capture', capture)
+        self.assertEqual(code, 0, candidate)
+        self.assertEqual(candidate['result']['review_status'], 'unreviewed')
+        self.assertEqual(self.invoke('capture', capture), (0, candidate))
+        self.assertEqual((self.project / '.git/index').read_bytes(), self.original_index)
+        self.assertEqual(self.planning._current()['usage'], self.original_usage)
 
     def test_unknown_settings_commands_and_bad_confirmation_are_typed(self):
         for command, request, extra in (

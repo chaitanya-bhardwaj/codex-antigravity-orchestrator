@@ -89,9 +89,9 @@ Future undo must preserve user changes. Future resumptions reconcile uncertain
 attempts before another model call or external effect. Retain old investigation
 checkpoint semantics until an explicit migration specification changes them.
 
-## Implemented Task Workspace Creation
+## Implemented Task Workspaces and Candidates
 
-WorkspaceService exposes preview-create, create and show through python -m
+WorkspaceService exposes preview-create, create, show, inspect, preview-capture and capture through python -m
 duet.workspaces. Previews bind current approval/settings, clean committed base,
 controlled Git profile, canonical root identity, scope and derived task path/ref.
 They allocate no repository control records. Confirmed creation upgrades the shared
@@ -105,11 +105,20 @@ Repeated completed requests replay saved outcomes; uncertain operations retain t
 files, refs and evidence and cannot relaunch Git. Native filesystem identity and the
 worktree's common-directory pointer are checked before materialization.
 
+Capture inventories raw task bytes and the unchanged parent index, binds exact
+scope/content/ownership in confirmation, and saves allowed bytes privately. Typed
+Git plumbing builds a parent-seeded private index and exact one-parent commit with
+fixed Duet attribution. Its expected identity is saved before commit creation and
+expected-old publication to the task ref. An exclusive index.lock guards conditional
+task-index replacement, preserving external staging. Terminal attachment appends an
+unreviewed candidate and advances only the task's current_parent. No-change requests
+create no commit; simulated execution refuses real workspace tasks.
+
 The starting working folder, index and branch are retained. Task copies separate
-files and revision identities; they do not provide OS isolation. Candidate capture,
-full reconciliation/removal, real builders, accepted commits, integration and expanded
+files and revision identities; they do not provide OS isolation. Full
+reconciliation/removal, real builders, accepted commits, integration and expanded
 MCP remain later work. The investigation MCP still exposes investigations only.
-See [workspace creation](../../specs/004-task-workspaces/quickstart.md) and the
+See [workspace controls](../../specs/004-task-workspaces/quickstart.md) and the
 [current workflow diagram](visuals/current-system.md#d13-confirmed-task-workspace-creation).
 
 ## Dependency Policy

@@ -208,5 +208,35 @@ and branch are preserved; untracked/ignored starting files are not imported.
 Saved status does not perform a live diff inspection. An identical completed create
 request replays its original response; an uncertain request cannot blindly retry.
 
+## D14: Exact Unreviewed Candidate Capture
+
+Implemented capture checkpoint, 2026-11-14. Recovery and cleanup controls remain
+planned. This flow never accepts a task or changes the starting branch.
+
+```mermaid
+flowchart TD
+    READ["Inspect owned files, parent, index and scoped changes"] --> CONFIRM["Confirm exact content, permissions and Duet attribution"]
+    CONFIRM --> OWN["Own repository, root and task; recheck confirmation"]
+    OWN --> INTENT["Save session intent, then repository receipt"]
+    INTENT --> EMPTY{"Any changes?"}
+    EMPTY -->|No| NOCHANGE["Save no_change; create no commit"]
+    EMPTY -->|Yes| BYTES["Save exact allowed bytes privately"]
+    BYTES --> TREE["Build parent-seeded private index and tree"]
+    TREE --> EXPECTED["Save expected commit identity before commit-tree"]
+    EXPECTED --> CHECK["Recheck source authority, ownership, files and index"]
+    CHECK --> CAS["Compare-and-swap only the owned task ref"]
+    CAS --> INDEX["Exclusively lock task index; replace only if unchanged"]
+    INDEX --> ATTACH["Append unreviewed candidate and advance current_parent"]
+    ATTACH --> FINISH["Finalize repository receipt; release owners"]
+    NOCHANGE --> FINISH
+    TREE -->|Interrupted| KEEP["Retain objects, files and evidence; block blind replay"]
+    CAS -->|Unknown or conflicting result| KEEP
+    INDEX -->|External staging or interruption| KEEP
+```
+
+The task index lock coordinates cooperative Git writers. These checks do not freeze
+an arbitrary outside process or promise an atomic filesystem snapshot. An identical
+completed request replays saved metadata; uncertainty never authorizes another write.
+
 [Next: target project-building system](target-system.md) |
 [Interaction wireframes](wireframes.md) | [Visual guide](README.md)

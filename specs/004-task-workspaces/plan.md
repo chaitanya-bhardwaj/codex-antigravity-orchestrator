@@ -1,7 +1,7 @@
 # Implementation Plan: Isolated Task Workspaces
 
 **Branch**: `main` | **Date**: 2026-11-13 | **Spec**: [spec.md](spec.md)
-**Status**: Implementation in progress; creation controls implemented, later stories pending.
+**Status**: Implementation in progress; creation/capture controls implemented, recovery and cleanup pending.
 
 ## Summary
 
@@ -90,6 +90,7 @@ duet/workspaces/
   models.py         # policy, ownership, journal and candidate validators
   git.py            # bounded controlled Git profile and repository inventory
   service.py        # authority, intent, mutations and reconciliation
+  capture.py        # live inspection, exact capture consent and candidate attachment
   fixtures.py       # disposable actual-file demonstration, no model calls
 duet/planning/store.py  # schema 1/2/3 validation and upgrade preservation
 duet/execution/service.py # reject conflicting workspace ownership during dispatch

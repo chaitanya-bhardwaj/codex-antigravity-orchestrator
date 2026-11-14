@@ -1,7 +1,8 @@
 # Workspace Service and CLI Contract
 
-show, preview-create and create are implemented. Other controls below remain
-proposed. No command starts a builder, accepts work, integrates a branch or publishes.
+show, preview-create, create, inspect, preview-capture and capture are implemented.
+Reconciliation, removal and demo remain proposed. No command starts a builder,
+accepts work, integrates a branch or publishes to a remote.
 
 ## Common rules
 

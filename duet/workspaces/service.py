@@ -15,6 +15,7 @@ from ..planning.service import now
 from ..planning.store import atomic_bytes, read_json
 from .models import (TERMINAL, absolute, object_id, policy, root_header, repository_header,
                      repository_receipt, slot_record, uuid_hex, task_exclusion, agent_exclusion, policy_base)
+from .capture import CaptureControls
 
 
 def native_path(path, *, directory=True):
@@ -290,7 +291,7 @@ class WorkspaceOwners:
                 setattr(self, key, None)
 
 
-class WorkspaceService(PlanningService):
+class WorkspaceService(CaptureControls, PlanningService):
     """Real agent dispatch and accepted-work integration are deliberately absent."""
 
     def envelope(self, state, result):
@@ -677,6 +678,31 @@ class WorkspaceJournal:
                     or native_path(Path(header['canonical_root'])) != header['directory_identity']):
                 fail('ownership_mismatch', 'Root claim differs from its durable intent')
         receipt['expected_resources']['root_header'] = copy.deepcopy(header)
+        self.repository.save_receipt(receipt)
+
+    def checkpoint(self, phase, **expected):
+        """Persist known identities/phases without claiming a new process effect."""
+        identifier(phase)
+        if not set(expected) <= {'expected_tree', 'expected_commit', 'index_digest', 'index_synced'}:
+            fail('invalid_input', 'Unknown workspace checkpoint identity')
+        with self.store.transaction() as state:
+            mutation, receipt = self._matching(state)
+            if receipt['process_state'] not in ('not_started', 'stopped'):
+                fail('workspace_uncertain', 'Cannot checkpoint an unresolved process')
+            if receipt['process_state'] == 'stopped':
+                self._cleanup(mutation)
+            for key, value in expected.items():
+                if key in ('expected_tree', 'expected_commit'):
+                    record = state['workspace_state']['records'][mutation['workspace_id']]
+                    object_id(value, record['repository']['object_format'])
+                    if key in mutation and mutation[key] != value:
+                        fail('evidence_conflict', 'Expected object identity is immutable')
+                    mutation[key] = value
+                receipt['expected_resources'][key] = value
+            mutation['phase'] = phase
+            state['state_version'] += 1
+            self.store.save(state)
+        receipt.update(phase=phase, updated_at=now())
         self.repository.save_receipt(receipt)
 
     def after(self, result):

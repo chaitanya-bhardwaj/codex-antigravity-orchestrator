@@ -182,6 +182,9 @@ class ExecutionService(PlanningService):
                 task = self._task(run, action['task_id'])
                 from ..workspaces.models import task_exclusion
                 task_exclusion(state, run['id'], task['id'])
+                if any(record['run_id'] == run['id'] and record['task_id'] == task['id']
+                       for record in state.get('workspace_state', {}).get('records', {}).values()):
+                    fail('capability_unavailable', 'Simulated execution cannot process real task workspaces')
                 self._approved(state, run)
                 blockers = self._task_blockers(run, task)
                 if blockers:
