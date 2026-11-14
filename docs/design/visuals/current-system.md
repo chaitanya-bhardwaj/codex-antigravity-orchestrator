@@ -173,5 +173,40 @@ Every post-reservation outcome retains its call count. A distinct authorized ret
 creates another attempt; it does not reset this state. Late results cannot overwrite
 newer or terminal decisions. No automatic retry or real project completion is shown.
 
+## D13: Confirmed Task Workspace Creation
+
+Implemented creation checkpoint, 2026-11-14. Capture, reconciliation, removal and
+real agents remain unavailable here; see [validation](../../validation.md).
+
+```mermaid
+flowchart TD
+    CLI["Workspace CLI: preview-create"] --> CHECK["Check approval, base, policy and root identity"]
+    CHECK --> DISPLAY["Display exact path, ref, copy effects and confirmation digest"]
+    DISPLAY --> CONFIRM["Create request confirms the same scope and current version"]
+    CONFIRM --> REPO["Own repository and check shared uncertainty receipts"]
+    REPO --> ROOT{"Root already initialized?"}
+    ROOT -->|Yes| OWN["Own root and workspace; recheck identity"]
+    OWN --> INTENT["Save session intent, then repository receipt"]
+    ROOT -->|No| BOOT["Save both intents before creating the root header"]
+    BOOT --> NEWOWN["Claim root exclusively, then own root and workspace"]
+    NEWOWN --> SLOT["Save owned slot and creating workspace record"]
+    INTENT --> SLOT
+    SLOT --> GIT["Register locked task branch and worktree at pinned base"]
+    GIT --> COPY["Materialize committed bytes into the separate working copy"]
+    COPY --> READY["Verify registration and index; attach ready result"]
+    READY --> RECEIPT["Finalize repository receipt, then release owners"]
+    GIT -->|Unknown result| KEEP["Retain files, refs and evidence; block new mutations"]
+    COPY -->|Interrupted| KEEP
+    KEEP --> SHOW["Saved progress and blockers through show"]
+    RECEIPT --> SHOW
+    SHOW -.-> LIMIT["No builder, acceptance, integration or OS sandbox"]
+```
+
+Git subprocesses run outside session.lock. Native cleanup evidence must match its
+saved artifact before another effect or completion. Starting source files, index
+and branch are preserved; untracked/ignored starting files are not imported.
+Saved status does not perform a live diff inspection. An identical completed create
+request replays its original response; an uncertain request cannot blindly retry.
+
 [Next: target project-building system](target-system.md) |
 [Interaction wireframes](wireframes.md) | [Visual guide](README.md)

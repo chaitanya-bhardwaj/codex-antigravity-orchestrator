@@ -1,6 +1,7 @@
 """Workspace controls and durable ownership. Native locks do not erase uncertainty."""
 import json
 import copy
+import hashlib
 import os
 from pathlib import Path
 import stat
@@ -13,7 +14,7 @@ from ..planning.service import PlanningService
 from ..planning.service import now
 from ..planning.store import atomic_bytes, read_json
 from .models import (TERMINAL, absolute, object_id, policy, root_header, repository_header,
-                     repository_receipt, slot_record, uuid_hex, task_exclusion, agent_exclusion)
+                     repository_receipt, slot_record, uuid_hex, task_exclusion, agent_exclusion, policy_base)
 
 
 def native_path(path, *, directory=True):
@@ -104,6 +105,30 @@ class RepositoryCoordinator:
         if self.lock:
             self.lock.close()
             self.lock = None
+
+    @classmethod
+    def peek(cls, common, object_format):
+        """Bounded observation for previews; creates no locks or control records."""
+        coordinator = cls(common, object_format, 'preview', 'preview')
+        if not coordinator.control.exists():
+            if coordinator.control.is_symlink():
+                fail('ownership_mismatch', 'Invalid repository coordinator path')
+            return None
+        native_path(coordinator.control)
+        names = set()
+        for path in coordinator.control.iterdir():
+            names.add(path.name)
+            if len(names) > 2:
+                fail('ownership_mismatch', 'Unknown repository coordinator entries')
+        if names != {'repository.json', 'mutations'}:
+            fail('ownership_mismatch', 'Incomplete repository coordinator')
+        coordinator.header = repository_header(bounded_json(coordinator.control / 'repository.json', 4096))
+        if (coordinator.header['common_git_dir'] != str(common)
+                or coordinator.header['object_format'] != object_format):
+            fail('ownership_mismatch', 'Repository coordinator identity mismatch')
+        native_path(coordinator.control / 'mutations')
+        coordinator.require_clear()
+        return coordinator.header
 
     def receipts(self):
         paths = []
@@ -231,6 +256,40 @@ class RootOwnership:
         return header
 
 
+class WorkspaceOwners:
+    """Repository owner is already held; acquire root/workspace before session state."""
+    def __init__(self, repository, root, workspace_id):
+        self.repository, self.root, self.workspace_id = repository, Path(root), workspace_id
+        self.root_lock = self.workspace_lock = None
+
+    def __enter__(self):
+        if not self.repository.lock:
+            fail('ownership_mismatch', 'Repository must be owned before the work root')
+        native_path(self.root)
+        uuid_hex(self.workspace_id)
+        try:
+            for key, path in (
+                    ('root_lock', self.root / '.duet-root.lock'),
+                    ('workspace_lock', self.repository.common / ('duet-workspace-' + self.workspace_id + '.lock'))):
+                if path.exists() or path.is_symlink():
+                    native_path(path, directory=False)
+                setattr(self, key, FileLock(path))
+            return self
+        except OSError as exc:
+            self.__exit__(None, None, None)
+            raise PlanningError('workspace_busy', 'Work root or workspace has another owner') from exc
+        except BaseException:
+            self.__exit__(None, None, None)
+            raise
+
+    def __exit__(self, *args):
+        for key in ('workspace_lock', 'root_lock'):
+            lock = getattr(self, key)
+            if lock is not None:
+                lock.close()
+                setattr(self, key, None)
+
+
 class WorkspaceService(PlanningService):
     """Real agent dispatch and accepted-work integration are deliberately absent."""
 
@@ -239,6 +298,224 @@ class WorkspaceService(PlanningService):
                 'state_version': state['state_version'], 'result': result,
                 'real_builder_available': False, 'project_execution_complete': False,
                 'limitations': ['Trusted local host; worktrees are not OS sandboxes']}
+
+    def show(self):
+        from ..session import usage_summary
+        state = self._current()
+        workspace = copy.deepcopy(state.get('workspace_state', {'records': {}, 'candidates': {}, 'mutations': {}}))
+        blockers, seen = [], set()
+        for mutation in workspace['mutations'].values():
+            if mutation['status'] not in TERMINAL:
+                blockers.append({'code': 'workspace_uncertain', 'operation_id': mutation['operation_id']})
+        for record in workspace['records'].values():
+            repository = record['repository']
+            common = repository['common_git_dir']
+            if common in seen:
+                continue
+            seen.add(common)
+            try:
+                RepositoryCoordinator.peek(Path(common), repository['object_format'])
+            except (PlanningError, OSError) as exc:
+                blockers.append({'code': exc.code if isinstance(exc, PlanningError) else 'ownership_mismatch',
+                                 'workspace_id': record['id']})
+        return self.envelope(state, {**workspace, 'blockers': blockers, 'live_inspection': False,
+            'usage': {role: usage_summary(state, role) for role in ('codex', 'agy')}})
+
+    def _create_gate(self, state, request):
+        if request['expected_state_version'] != state['state_version']:
+            raise PlanningError('stale_state', 'Inspect the current session version', current_state_version=state['state_version'])
+        if not state['plan_approval']:
+            fail('plan_approval_required', 'Approve the project plan first')
+        if state['settings']['permissions']['read'] != 'allow' or state['settings']['permissions']['edit'] == 'deny':
+            fail('permission_denied', 'Creation requires current read/edit permission')
+
+    def _creation_preview(self, state, request, git):
+        self._create_gate(state, request)
+        run, _ = self.authorized(state, request['run_id'], request['task_id'], git)
+        wid = uuid_hex(request['workspace_id'])
+        normalized = policy_base(request['policy'], git.tree)
+        root = Path(normalized['work_root'])
+        for other in (self.store.root, git.project):
+            if root.is_relative_to(other) or other.is_relative_to(root):
+                fail('scope_unavailable', 'Work root must not overlap source or session storage')
+        RepositoryCoordinator.peek(git.common, git.object_format)
+        snapshot = RootOwnership(root).preview()
+        normalized['work_root'] = str(root)
+        records = state.get('workspace_state', {}).get('records', {})
+        if wid in records or any(r['run_id'] == run['id'] and r['task_id'] == request['task_id']
+                                and r['lifecycle'] != 'removed' for r in records.values()):
+            fail('workspace_exists', 'This task or workspace identifier already has a retained workspace')
+        if len(records) >= 32:
+            fail('quota_exceeded', 'Workspace record quota reached')
+        slots = root / '.duet-ownership'
+        if slots.exists() and sum(1 for _ in slots.iterdir()) >= 1024:
+            fail('quota_exceeded', 'Work-root slot quota reached')
+        target = root / ('w-' + wid)
+        ref = 'refs/heads/duet/' + state['session_id'] + '/' + wid
+        if target.exists() or target.is_symlink() or ref in git.refs() or (slots / (wid + '.json')).exists():
+            fail('resource_conflict', 'Proposed task path, ref or slot is already occupied')
+        summary = {'session_id': state['session_id'], 'run_id': run['id'], 'task_id': request['task_id'],
+            'workspace_id': wid, 'policy': normalized, 'root': snapshot, 'path': str(target), 'task_ref': ref,
+            'project_root': str(git.project), 'common_git_dir': str(git.common),
+            'repository_directory_identity': native_path(git.common), 'base_commit': git.base,
+            'project_directory_identity': native_path(git.project),
+            'starting_ref': git.starting_ref, 'object_format': git.object_format,
+            'profile_version': 'workspace-git-v1', 'git_executable_identity': git.executable_digest,
+            'configuration_digest': git.configuration_digest, 'approval_id': run['approval_id'],
+            'approved_digest': run['approved_digest'], 'settings_digest': digest(state['settings']),
+            'context_digest': digest(state['source_context']), 'tracked_file_count': len(git.tree),
+            'permissions': {category: state['settings']['permissions'][category] for category in ('read', 'edit')},
+            'effects': ['Copy the entire committed base into a separate task working copy',
+                        'Create the named task branch, Git registration and Duet coordination metadata',
+                        'Retain the working copy and branch; no agent, acceptance, integration or remote operation']}
+        return {'summary': summary, 'confirmation_digest': digest(summary),
+                'required_categories': ['read', 'edit'], 'blockers': []}
+
+    def preview_create(self, request):
+        fields(request, ('expected_state_version', 'run_id', 'task_id', 'workspace_id', 'policy'))
+        integer(request['expected_state_version'], 0, 1000000)
+        from .git import GitRepository
+        state = self._current()
+        self._create_gate(state, request)
+        with GitRepository(Path(state['project_root'])) as git:
+            return self.envelope(state, self._creation_preview(state, request, git))
+
+    def create(self, request):
+        identity = self._request('workspace.create', request,
+            ('run_id', 'task_id', 'workspace_id', 'policy', 'confirmed_digest'))
+        state = self._current()
+        replayed = self._creation_replay(state, request, identity)
+        if replayed is not None:
+            return replayed
+        self._create_gate(state, request)
+        from .git import GitRepository
+        with GitRepository(Path(state['project_root'])) as git:
+            preview = self._creation_preview(state, request, git)
+            if request['confirmed_digest'] != preview['confirmation_digest']:
+                fail('stale_approval', 'Displayed workspace preparation changed')
+            with RepositoryCoordinator(git.common, git.object_format, state['session_id'],
+                    request['operation_id'], initialize=True) as repository:
+                fresh = self._current()
+                replayed = self._creation_replay(fresh, request, identity)
+                if replayed is not None:
+                    return replayed
+                repository.require_clear()
+                git._preflight()
+                checked = self._creation_preview(fresh, request, git)
+                if checked['confirmation_digest'] != request['confirmed_digest']:
+                    fail('stale_approval', 'Workspace inputs changed while acquiring the repository')
+                return self._create_owned(fresh, request, identity, checked, git, repository)
+
+    @staticmethod
+    def _creation_replay(state, request, identity):
+        previous = state['operations'].get(request['operation_id'])
+        if previous is not None:
+            if previous['request_digest'] != identity:
+                fail('operation_conflict', 'Operation ID was used for a different request')
+            if previous['response'] is None:
+                fail('workspace_uncertain', 'Operation is active or interrupted; inspect saved evidence')
+            return copy.deepcopy(previous['response'])
+        return None
+
+    def _create_owned(self, state, request, identity, preview, git, repository):
+        from .git import GitWorkspaceWriter
+        summary = preview['summary']
+        root = RootOwnership(Path(summary['policy']['work_root']))
+        header = summary['root']['header']
+        root_id = header['root_id'] if header else uuid.uuid4().hex
+        journal = WorkspaceJournal(self.store, repository)
+        stripped = {key: request[key] for key in ('operation_id', 'expected_state_version', 'confirmed_digest')}
+        start_args = {'kind': 'create', 'workspace_id': request['workspace_id'], 'run_id': request['run_id'],
+            'task_id': request['task_id'], 'root_id': root_id,
+            'authority_digest': digest({'approval': summary['approval_id'], 'plan': summary['approved_digest'],
+                                        'manifest': state['execution']['runs'][request['run_id']]['manifest_digest']}),
+            'policy_digest': digest(summary['policy']), 'preconditions': summary, 'request_digest': identity}
+        def build(owners, claimed_header):
+            with GitWorkspaceWriter(git, journal, root.root, state['session_id'], request['workspace_id'], owners=owners) as writer:
+                self._allocate_record(state, request, summary, claimed_header, repository, journal, writer)
+                writer.create()
+                writer.materialize()
+                proof = writer.ownership()
+                index_path = Path(proof['git_dir']) / 'index'
+                native_path(index_path, directory=False)
+                with index_path.open('rb') as stream:
+                    raw = stream.read(4 * 1024 * 1024 + 1)
+                if len(raw) > 4 * 1024 * 1024:
+                    fail('workspace_uncertain', 'Owned index exceeds its bound')
+                def attach(current):
+                    record = current['workspace_state']['records'][request['workspace_id']]
+                    record.update(lifecycle='ready', active_mutation_id=None,
+                        worktree_git_dir=proof['git_dir'], registration_digest=digest(proof),
+                        last_known_index_digest=hashlib.sha256(raw).hexdigest())
+                return journal.finish({'workspace_id': request['workspace_id'], 'path': str(writer.path),
+                    'task_ref': writer.ref, 'base_commit': git.base, 'root_id': root_id,
+                    'repository_token': journal.token, 'lifecycle': 'ready'}, attach=attach)
+        try:
+            if header is None:
+                # Root initialization has the documented repository->session exception.
+                journal.start(stripped, **start_args)
+                header = root.initialize(summary['root'], root_id, repository.header, state['session_id'],
+                                         request['operation_id'], journal.token)
+                journal.claim_root(header)
+                with WorkspaceOwners(repository, root.root, request['workspace_id']) as owners:
+                    return build(owners, header)
+            with WorkspaceOwners(repository, root.root, request['workspace_id']) as owners:
+                if root.preview() != summary['root']:
+                    fail('stale_approval', 'Work-root identity changed')
+                journal.start(stripped, **start_args)
+                return build(owners, header)
+        except BaseException as exc:
+            saved = journal.saved_intent
+            if journal.token is not None and not saved:
+                try:
+                    current = self._current()
+                    saved = request['operation_id'] in current.get('workspace_state', {}).get('mutations', {})
+                except (PlanningError, OSError):
+                    saved = True
+            if saved:
+                try:
+                    journal.uncertain('creation_interrupted')
+                except (PlanningError, OSError, KeyError):
+                    pass  # A split or failed save remains excluded; never erase it.
+                if not isinstance(exc, (KeyboardInterrupt, SystemExit)):
+                    raise PlanningError('workspace_uncertain', 'Creation did not finish; retain files and inspect saved state') from exc
+            raise
+
+    def _allocate_record(self, state, request, summary, header, repository, journal, writer):
+        wid = request['workspace_id']
+        slots = writer.root / '.duet-ownership'
+        slots.mkdir(exist_ok=True, mode=0o700)
+        native_path(slots)
+        if sum(1 for _ in slots.iterdir()) >= 1024:
+            fail('quota_exceeded', 'Work-root slot quota reached')
+        git_common = repository.common
+        slot = {'version': 1, 'root_id': header['root_id'], 'header_digest': digest(header),
+            'workspace_id': wid, 'session_id': state['session_id'], 'run_id': request['run_id'],
+            'task_id': request['task_id'], 'repository_id': repository.header['repository_id'],
+            'common_git_dir': str(git_common), 'task_ref': writer.ref,
+            'path': str(writer.path), 'creation_token': journal.token, 'nonce': uuid.uuid4().hex}
+        slot_record(slot)
+        with self.store.transaction() as current:
+            mutation, _ = journal._matching(current)
+            if len(current['workspace_state']['records']) >= 32 or wid in current['workspace_state']['records']:
+                fail('quota_exceeded', 'Workspace record quota reached')
+            save_control(slots / (wid + '.json'), slot, 8192, exclusive=True)
+            repository_identity = {key: summary[key] for key in ('project_root', 'common_git_dir',
+                'starting_ref', 'base_commit', 'object_format', 'git_executable_identity', 'profile_version', 'configuration_digest')}
+            repository_identity.update(original_git_dir=str(git_common), repository_id=repository.header['repository_id'])
+            record = {'id': wid, 'session_id': state['session_id'], 'run_id': request['run_id'], 'task_id': request['task_id'],
+                'repository': repository_identity, 'policy': summary['policy'], 'policy_digest': mutation['policy_digest'],
+                'authority_digest': mutation['authority_digest'], 'base_commit': summary['base_commit'],
+                'current_parent': summary['base_commit'], 'task_ref': writer.ref, 'work_root': str(writer.root),
+                'path': str(writer.path), 'worktree_git_dir': str(git_common / 'worktrees' / ('w-' + wid)),
+                'registration_digest': '0'*64, 'ownership_digest': digest(slot),
+                'created_operation_id': request['operation_id'], 'created_at': mutation['started_at'],
+                'lifecycle': 'creating', 'candidate_ids': [], 'active_mutation_id': request['operation_id'],
+                'last_known_index_digest': '0'*64, 'blockers': [], 'root_id': header['root_id'],
+                'root_header_digest': digest(header), 'root_directory_identity': header['directory_identity']}
+            current['workspace_state']['records'][wid] = record
+            current['state_version'] += 1
+            self.store.save(current)
 
     def authorized(self, state, run_id, task_id, git, *, owning_operation=None):
         """Use ONLY the controlled handle for approval's source observation."""
@@ -281,9 +558,10 @@ class WorkspaceJournal:
         self.store, self.repository = store, repository
         self.operation_id = self.token = None
         self.command = None
+        self.saved_intent = False
 
     def start(self, request, *, kind, workspace_id, run_id, task_id, root_id,
-              authority_digest, policy_digest, preconditions, categories=('read', 'edit')):
+              authority_digest, policy_digest, preconditions, categories=('read', 'edit'), request_digest=None):
         from ..execution.models import sha
         fields(request, ('operation_id', 'expected_state_version', 'confirmed_digest'))
         identifier(request['operation_id'])
@@ -297,7 +575,9 @@ class WorkspaceJournal:
             fail('invalid_input', 'Journal requires verified repository ownership and a typed operation')
         self.repository.require_clear()
         self.operation_id = request['operation_id']
-        identity = digest({'command': 'workspace.' + kind, 'request': request, 'preconditions': preconditions})
+        identity = (digest({'command': 'workspace.' + kind, 'request': request, 'preconditions': preconditions})
+                    if request_digest is None else request_digest)
+        sha(identity)
         with self.store.transaction() as state:
             if self.operation_id in state['operations']:
                 fail('operation_conflict', 'Journal already exists; use saved-operation replay or reconciliation')
@@ -326,6 +606,7 @@ class WorkspaceJournal:
             state['operations'][self.operation_id] = {'request_digest': identity, 'response': None}
             state['state_version'] += 1
             self.store.save(state)
+            self.saved_intent = True
         # Session intent must already exist if this save fails. No Git has launched.
         token = self.repository.begin(session_id=state['session_id'], session_root=str(self.store.root),
             operation_id=self.operation_id, workspace_id=workspace_id, request_digest=identity,
@@ -455,6 +736,9 @@ class WorkspaceJournal:
         with self.store.transaction() as state:
             mutation, receipt = self._matching(state)
             mutation.update(status='uncertain', reason=reason)
+            record = state['workspace_state']['records'].get(mutation['workspace_id'])
+            if record and record['active_mutation_id'] == self.operation_id:
+                record.update(lifecycle='uncertain', blockers=['workspace_uncertain'])
             state['state_version'] += 1
             self.store.save(state)
         receipt.update(status='uncertain', updated_at=now())

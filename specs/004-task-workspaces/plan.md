@@ -1,7 +1,7 @@
 # Implementation Plan: Isolated Task Workspaces
 
 **Branch**: `main` | **Date**: 2026-11-13 | **Spec**: [spec.md](spec.md)
-**Status**: Proposed technical design, not implemented.
+**Status**: Implementation in progress; creation controls implemented, later stories pending.
 
 ## Summary
 
@@ -79,7 +79,7 @@ specs/004-task-workspaces/
   quickstart.md
 ```
 
-tasks.md belongs to the next workflow phase.
+Implementation progress and remaining verification are tracked in tasks.md.
 
 ### Proposed source
 

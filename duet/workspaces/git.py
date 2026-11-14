@@ -44,11 +44,11 @@ class GitRepository:
         self.temporary = None
 
     def __enter__(self):
-        native_path(self.project)
+        self.project_directory_identity = native_path(self.project)
         self.common = self.project / '.git'
         if not self.common.is_dir():
             fail('unsupported_repository', 'Use the main repository top level with a normal .git directory')
-        native_path(self.common)
+        self.repository_directory_identity = native_path(self.common)
         executable = shutil.which('git')
         if executable is None:
             fail('capability_unavailable', 'Native Git is unavailable')
@@ -123,6 +123,9 @@ class GitRepository:
 
     def _preflight(self):
         # Identity/config/tree only until automation and special state are rejected.
+        if (native_path(self.project) != self.project_directory_identity
+                or native_path(self.common) != self.repository_directory_identity):
+            fail('ownership_mismatch', 'Repository directory identity changed during the operation')
         if Path(self._text(('rev-parse', '--show-toplevel'))).resolve() != self.project:
             fail('scope_unavailable', 'Project is not the main repository top level')
         for option in ('--absolute-git-dir', '--git-common-dir'):
@@ -331,7 +334,7 @@ class GitWorkspaceWriter:
     No arbitrary command/ref/index/extra configuration API is provided. The service
     still owns permission checks, exact confirmations and candidate path selection.
     """
-    def __init__(self, git, journal, work_root, session_id, workspace_id):
+    def __init__(self, git, journal, work_root, session_id, workspace_id, *, owners=None):
         uuid_hex(workspace_id)
         self.git, self.journal = git, journal
         self.root = Path(work_root)
@@ -340,6 +343,7 @@ class GitWorkspaceWriter:
         self.ref = 'refs/heads/duet/' + session_id + '/' + workspace_id
         self.reason = 'duet:' + session_id + ':' + workspace_id
         self.root_lock = self.workspace_lock = None
+        self.owners = owners
         self.base, self.configuration_digest = git.base, git.configuration_digest
 
     def __enter__(self):
@@ -369,6 +373,16 @@ class GitWorkspaceWriter:
                 or self.header['directory_identity'] != native_path(self.root)):
             fail('ownership_mismatch', 'Root directory identity changed')
         try:
+            if self.owners is not None:
+                from .service import WorkspaceOwners
+                if (type(self.owners) is not WorkspaceOwners or self.owners.repository is not self.journal.repository
+                        or self.owners.root != self.root or self.owners.workspace_id != self.workspace_id
+                        or self.owners.root_lock is None or self.owners.workspace_lock is None):
+                    fail('ownership_mismatch', 'Preheld mutation owners do not match this workspace')
+                self.root_lock, self.workspace_lock = self.owners.root_lock, self.owners.workspace_lock
+                if bounded_json(self.root / '.duet-root.json', 4096) != self.header:
+                    fail('ownership_mismatch', 'Root identity changed while acquiring ownership')
+                return self
             root_lock_path = self.root / '.duet-root.lock'
             if root_lock_path.exists():
                 native_path(root_lock_path, directory=False)
@@ -388,6 +402,9 @@ class GitWorkspaceWriter:
             raise
 
     def __exit__(self, *args):
+        if self.owners is not None:
+            self.root_lock = self.workspace_lock = None
+            return
         for key in ('workspace_lock', 'root_lock'):
             lock = getattr(self, key)
             if lock is not None:
@@ -467,6 +484,16 @@ class GitWorkspaceWriter:
         native_path(git_dir)
         if git_dir.parent != self.git.common / 'worktrees':
             fail('ownership_mismatch', 'Worktree registration is outside its repository')
+        common_pointer = git_dir / 'commondir'
+        native_path(common_pointer, directory=False)
+        with common_pointer.open('rb') as stream:
+            common_raw = stream.read(4097)
+        if len(common_raw) > 4096:
+            fail('ownership_mismatch', 'Worktree common-directory pointer exceeds its bound')
+        common = Path(common_raw.decode('utf-8').strip())
+        common = (git_dir / common).resolve() if not common.is_absolute() else common.resolve()
+        if common != self.git.common or (git_dir / 'config.worktree').exists():
+            fail('ownership_mismatch', 'Worktree would load a different repository configuration')
         backlink = git_dir / 'gitdir'
         native_path(backlink, directory=False)
         with backlink.open('rb') as stream:
@@ -494,10 +521,13 @@ class GitWorkspaceWriter:
             fail('ownership_mismatch', 'New workspace did not start at the approved base')
 
     def materialize(self):
-        if self.kind != 'create' or self.ownership()['HEAD'] != self.git.base:
+        proof = self.ownership()
+        if self.kind != 'create' or proof['HEAD'] != self.git.base:
             fail('permission_denied', 'Only a new exact-base workspace can be materialized')
         if set(p.name for p in self.path.iterdir()) != {'.git'}:
             fail('resource_conflict', 'New workspace already contains files')
+        if (Path(proof['git_dir']) / 'index').exists():
+            fail('workspace_uncertain', 'A new workspace index appeared before controlled materialization')
         self._effect('seed-worktree-index', ('read-tree', self.git.base), cwd=self.path)
         self._effect('materialize', ('checkout-index', '--all'), cwd=self.path)
         for name, item in self.git.tree.items():

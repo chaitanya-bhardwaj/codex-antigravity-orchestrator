@@ -2,7 +2,7 @@
 
 **Feature Branch**: `main`
 **Created**: 2026-11-13
-**Status**: Requirements and technical design drafted; not implemented
+**Status**: Implementation in progress; creation story implemented, later stories pending
 **Input**: Start spec004 after execution contracts: separate local task working copies, exact base/candidate identities, protection of user files, and recoverable workspace lifecycle.
 
 ## User Scenarios & Testing *(mandatory)*

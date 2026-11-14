@@ -5,10 +5,13 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import shutil
 import sys
 import tempfile
 import unittest
 import uuid
+from concurrent.futures import ThreadPoolExecutor
+import threading
 from unittest.mock import patch
 
 from duet.execution.service import ExecutionService
@@ -537,6 +540,13 @@ class WorkspaceFoundationTests(unittest.TestCase):
         attributes = self.project / '.git/info/attributes'
         attributes.write_bytes(b'*.py filter=trap\n')
         self.code('unsupported_repository', self.inspect_git)
+        unborn = self.root / 'unborn-source'
+        unborn.mkdir()
+        self.fixture_git('-C', str(unborn), 'init', '--quiet')
+        self.code('unsupported_repository', lambda: GitRepository(unborn).__enter__())
+        nested = self.project / 'nested'
+        nested.mkdir()
+        self.code('unsupported_repository', lambda: GitRepository(nested).__enter__())
 
     def test_profile_rejects_malformed_nul_and_output_overflow(self):
         from duet.workspaces.git import nul_records, GitRepository
@@ -579,6 +589,289 @@ class WorkspaceFoundationTests(unittest.TestCase):
             bad = copy.deepcopy(state)
             alter(bad['workspace_state']['records'][wid])
             self.code('invalid_state', validate, bad)
+
+    def create_input(self, task_id='T1', root=None):
+        root = root or self.root / 'task-work'
+        root.mkdir(exist_ok=True)
+        return {'expected_state_version': self.planning._current()['state_version'],
+            'run_id': self.run_id, 'task_id': task_id, 'workspace_id': uuid.uuid4().hex,
+            'policy': {'work_root': str(root), 'edit_paths': ['main.py'], 'new_paths': [], 'delete_paths': []}}
+
+    def test_public_create_preview_replay_and_two_task_separation(self):
+        from duet.workspaces.service import WorkspaceService, RootOwnership
+        service = WorkspaceService(self.planning.store.root)
+        first = self.create_input()
+        before = self.planning.store.path.read_bytes()
+        with patch('duet.planning.service.git', side_effect=AssertionError('old Git helper')):
+            preview = service.preview_create(first)
+            self.assertEqual(list((self.root / 'task-work').iterdir()), [])
+            self.assertEqual(self.planning.store.path.read_bytes(), before)
+            self.assertFalse((self.project / '.git/duet-workspaces').exists())
+            request = {**first, 'operation_id': 'workspace-one',
+                'confirmed_digest': preview['result']['confirmation_digest']}
+            one = service.create(request)
+            self.assertEqual(service.create(request), one)
+            self.code('operation_conflict', service.create, dict(request, task_id='T2'))
+            second = self.create_input('T2')
+            preview2 = service.preview_create(second)
+            two = service.create({**second, 'operation_id': 'workspace-two',
+                'confirmed_digest': preview2['result']['confirmation_digest']})
+            shown = service.show()
+        records = shown['result']['records']
+        a, b = (records[x['result']['workspace_id']] for x in (one, two))
+        self.assertEqual(len(records), 2)
+        self.assertEqual(a['lifecycle'], 'ready')
+        self.assertIsNone(a['active_mutation_id'])
+        self.assertEqual(a['root_id'], b['root_id'])
+        self.assertEqual(a['base_commit'], self.original_head.decode())
+        self.assertEqual((Path(a['path']) / 'main.py').read_bytes(), self.original_files['main.py'])
+        (Path(a['path']) / 'main.py').write_bytes(b'changed only here\n')
+        self.assertEqual((Path(b['path']) / 'main.py').read_bytes(), self.original_files['main.py'])
+        self.assertEqual(RootOwnership(self.root / 'task-work').preview()['header']['root_id'], a['root_id'])
+        self.assertEqual((self.project / '.git/index').read_bytes(), self.original_index)
+        self.assertEqual(self.fixture_git('rev-parse', 'HEAD'), self.original_head)
+        for name, raw in self.original_files.items():
+            self.assertEqual((self.project / name).read_bytes(), raw)
+        self.assertEqual(self.planning._current()['usage'], self.original_usage)
+        self.assertFalse(shown['project_execution_complete'])
+        root = self.root / 'task-work'
+        header_path = root / '.duet-root.json'
+        original_header = header_path.read_bytes()
+        altered = json.loads(original_header)
+        altered['version'] = 99
+        header_path.write_text(json.dumps(altered), encoding='utf-8')
+        self.code('ownership_mismatch', service.preview_create, self.create_input('T2'))
+        header_path.write_bytes(original_header)
+        unknown = root / 'unrelated.txt'
+        unknown.write_bytes(b'keep')
+        self.code('ownership_mismatch', service.preview_create, self.create_input('T2'))
+        self.assertEqual(unknown.read_bytes(), b'keep')
+        unknown.unlink()
+        orphan = json.loads((root / '.duet-ownership' / (a['id'] + '.json')).read_text())
+        orphan_id = uuid.uuid4().hex
+        orphan.update(workspace_id=orphan_id, path=str(root / ('w-' + orphan_id)),
+                      task_ref='refs/heads/duet/' + orphan['session_id'] + '/' + orphan_id)
+        orphan_path = root / '.duet-ownership' / (orphan_id + '.json')
+        orphan_path.write_text(json.dumps(orphan), encoding='utf-8')
+        self.code('ownership_mismatch', service.preview_create, self.create_input('T2'))
+        orphan_path.unlink()
+        retained = self.root / 'retained-task-work'
+        self.assertTrue(root.resolve().is_relative_to(self.root))
+        self.assertTrue(retained.resolve().is_relative_to(self.root))
+        root.rename(retained)
+        root.mkdir()
+        (root / '.duet-root.json').write_bytes(original_header)
+        self.code('ownership_mismatch', service.preview_create, self.create_input('T2'))
+        self.assertEqual((retained / ('w-' + a['id']) / 'main.py').read_bytes(), b'changed only here\n')
+
+    def test_public_creation_rejects_stale_confirmation_overlap_and_dependency(self):
+        from duet.workspaces.service import WorkspaceService
+        service = WorkspaceService(self.planning.store.root)
+        request = self.create_input('T3')
+        self.code('dependency_waiting', service.preview_create, request)
+        request = self.create_input()
+        original = self.planning.store.path.read_bytes()
+        preview = service.preview_create(request)
+        changed = dict(request, policy=dict(request['policy'], work_root=str(self.project)))
+        self.code('scope_unavailable', service.preview_create, changed)
+        self.code('stale_approval', service.create, {**request, 'operation_id': 'bad-confirm', 'confirmed_digest': 'a'*64})
+        (self.root / 'task-work/unrelated.txt').write_bytes(b'keep')
+        self.code('ownership_mismatch', service.create, {**request, 'operation_id': 'changed-root',
+            'confirmed_digest': preview['result']['confirmation_digest']})
+        self.assertEqual((self.root / 'task-work/unrelated.txt').read_bytes(), b'keep')
+        self.assertEqual(self.planning.store.path.read_bytes(), original)
+        self.assertFalse((self.project / '.git/duet-workspaces').exists())
+
+    def test_public_creation_retains_partial_work_without_blind_retry(self):
+        from duet.workspaces.service import WorkspaceService
+        service = WorkspaceService(self.planning.store.root)
+        request = self.create_input()
+        preview = service.preview_create(request)
+        confirmed = {**request, 'operation_id': 'interrupted-create',
+            'confirmed_digest': preview['result']['confirmation_digest']}
+        with patch('duet.workspaces.git.GitWorkspaceWriter.materialize',
+                side_effect=PlanningError('git_failed', 'fixture interruption')):
+            self.code('workspace_uncertain', service.create, confirmed)
+        self.code('workspace_uncertain', service.create, confirmed)
+        shown = service.show()['result']
+        record = shown['records'][request['workspace_id']]
+        self.assertEqual(record['lifecycle'], 'uncertain')
+        self.assertTrue(Path(record['path']).exists())
+        self.assertEqual(self.fixture_git('rev-parse', 'HEAD'), self.original_head)
+        self.assertEqual((self.project / '.git/index').read_bytes(), self.original_index)
+        self.assertEqual(self.planning._current()['usage'], self.original_usage)
+        self.code('repository_uncertain', service.preview_create, self.create_input('T2'))
+
+    def test_profile_refuses_replaced_repository_directory(self):
+        from duet.workspaces.git import GitRepository
+        with GitRepository(self.project) as git:
+            original = self.project / '.git'
+            backup = self.project / 'retained-git-metadata'
+            self.assertTrue(original.resolve().is_relative_to(self.root))
+            self.assertTrue(backup.resolve().is_relative_to(self.root))
+            original.rename(backup)
+            shutil.copytree(backup, original)
+            self.code('ownership_mismatch', git._preflight)
+        self.assertEqual((self.project / 'main.py').read_bytes(), self.original_files['main.py'])
+
+    def test_creation_denied_settings_and_dirty_source_have_no_git_effect(self):
+        from duet.workspaces.service import WorkspaceService
+        service = WorkspaceService(self.planning.store.root)
+        request = self.create_input()
+        (self.project / 'main.py').write_bytes(b'unfinished user edit\n')
+        self.code('workspace_dirty', service.preview_create, request)
+        self.assertFalse((self.project / '.git/duet-workspaces').exists())
+        (self.project / 'main.py').write_bytes(self.original_files['main.py'])
+        settings = copy.deepcopy(self.planning._current()['settings'])
+        settings['permissions']['edit'] = 'deny'
+        self.planning.configure(self.request(settings=settings))
+        self.code('plan_approval_required', service.preview_create, self.create_input())
+        self.planning.approve(self.request(confirmed_digest=self.planning.show()['result']['plan_digest']))
+        self.prepare_run()
+        self.code('permission_denied', service.preview_create, self.create_input())
+        self.assertFalse((self.project / '.git/duet-workspaces').exists())
+        self.assertEqual((self.project / '.git/index').read_bytes(), self.original_index)
+
+    def test_creation_rejects_occupied_ref_and_stale_session(self):
+        from duet.workspaces.service import WorkspaceService
+        service = WorkspaceService(self.planning.store.root)
+        request = self.create_input()
+        stale = dict(request, expected_state_version=request['expected_state_version'] - 1)
+        self.code('stale_state', service.preview_create, stale)
+        branch = 'duet/' + self.planning._current()['session_id'] + '/' + request['workspace_id']
+        self.fixture_git('branch', branch)
+        self.code('resource_conflict', service.preview_create, request)
+        self.assertEqual(list((self.root / 'task-work').iterdir()), [])
+        self.assertEqual(self.fixture_git('rev-parse', branch), self.original_head)
+        self.assertFalse((self.project / '.git/duet-workspaces').exists())
+
+    def test_creation_blocks_selected_untracked_input(self):
+        from duet.workspaces.service import WorkspaceService
+        self.planning = PlanningService(self.root / 'untracked-session')
+        self.planning.create({'operation_id': 'initial', 'brief': 'Greeting option',
+            'project_root': str(self.project), 'project_kind': 'python-cli',
+            'selected_files': ['main.py', 'untracked.txt'],
+            'settings': {'preset': 'basic-approvals', 'call_limits': {'codex': 6, 'agy': 8}}})
+        self.planning.confirm_planning(self.request(confirmed_digest=self.planning.show()['result']['planning_digest']))
+        async def lead(_):
+            return copy.deepcopy(PLAN)
+        asyncio.run(self.planning.generate(self.request(intent='plan'), lead=lead))
+        self.planning.approve(self.request(confirmed_digest=self.planning.show()['result']['plan_digest']))
+        self.execution = ExecutionService(self.planning.store.root)
+        self.prepare_run()
+        self.code('stale_context', WorkspaceService(self.planning.store.root).preview_create, self.create_input())
+        self.assertFalse((self.project / '.git/duet-workspaces').exists())
+        self.assertEqual((self.project / 'untracked.txt').read_bytes(), self.original_files['untracked.txt'])
+
+    def test_creation_blocks_redirected_worktree_common_directory(self):
+        from duet.workspaces.git import GitWorkspaceWriter
+        from duet.workspaces.service import WorkspaceService
+        service = WorkspaceService(self.planning.store.root)
+        proposed = self.create_input()
+        preview = service.preview_create(proposed)
+        confirmed = {**proposed, 'operation_id': 'redirected',
+            'confirmed_digest': preview['result']['confirmation_digest']}
+        original = GitWorkspaceWriter.materialize
+        def redirect(writer):
+            proof = writer.ownership()
+            (Path(proof['git_dir']) / 'commondir').write_text(str(self.root / 'foreign-repository'), encoding='utf-8')
+            return original(writer)
+        with patch.object(GitWorkspaceWriter, 'materialize', redirect):
+            self.code('workspace_uncertain', service.create, confirmed)
+        record = service.show()['result']['records'][proposed['workspace_id']]
+        self.assertEqual(record['lifecycle'], 'uncertain')
+        self.assertFalse((Path(record['path']) / 'main.py').exists())
+        self.assertEqual((self.project / '.git/index').read_bytes(), self.original_index)
+        self.assertEqual(self.fixture_git('rev-parse', 'HEAD'), self.original_head)
+
+    def test_creation_preserves_unexpected_task_index(self):
+        from duet.workspaces.git import GitWorkspaceWriter
+        from duet.workspaces.service import WorkspaceService
+        service = WorkspaceService(self.planning.store.root)
+        proposed = self.create_input()
+        preview = service.preview_create(proposed)
+        confirmed = {**proposed, 'operation_id': 'external-index',
+            'confirmed_digest': preview['result']['confirmation_digest']}
+        original = GitWorkspaceWriter.materialize
+        observed = []
+        def interfere(writer):
+            index = Path(writer.ownership()['git_dir']) / 'index'
+            index.write_bytes(b'external staged metadata')
+            observed.append(index)
+            return original(writer)
+        with patch.object(GitWorkspaceWriter, 'materialize', interfere):
+            self.code('workspace_uncertain', service.create, confirmed)
+        self.assertEqual(observed[0].read_bytes(), b'external staged metadata')
+        self.assertEqual((self.project / '.git/index').read_bytes(), self.original_index)
+
+    def test_create_replays_completion_that_wins_repository_lock_race(self):
+        from duet.workspaces.service import WorkspaceService, RepositoryCoordinator
+        service = WorkspaceService(self.planning.store.root)
+        proposed = self.create_input()
+        preview = service.preview_create(proposed)
+        confirmed = {**proposed, 'operation_id': 'raced-completion',
+            'confirmed_digest': preview['result']['confirmation_digest']}
+        original = RepositoryCoordinator.__enter__
+        interposed, completed = [False], []
+        def enter(repository):
+            if not interposed[0]:
+                interposed[0] = True
+                completed.append(WorkspaceService(self.planning.store.root).create(confirmed))
+            return original(repository)
+        with patch.object(RepositoryCoordinator, '__enter__', enter):
+            result = service.create(confirmed)
+        self.assertEqual(result, completed[0])
+        self.assertEqual(len(service.show()['result']['records']), 1)
+
+    def test_failed_initial_snapshot_save_preserves_source_and_root(self):
+        from duet.workspaces.service import WorkspaceService
+        service = WorkspaceService(self.planning.store.root)
+        proposed = self.create_input()
+        preview = service.preview_create(proposed)
+        confirmed = {**proposed, 'operation_id': 'save-failed',
+            'confirmed_digest': preview['result']['confirmation_digest']}
+        original = self.planning.store.path.read_bytes()
+        with patch.object(service.store, 'save', side_effect=OSError('fixture save failure')):
+            with self.assertRaises(OSError):
+                service.create(confirmed)
+        self.assertEqual(self.planning.store.path.read_bytes(), original)
+        self.assertEqual(list((self.root / 'task-work').iterdir()), [])
+        self.assertFalse(service.show()['result']['records'])
+        self.assertEqual(self.fixture_git('for-each-ref', '--format=%(refname)', 'refs/heads/duet'), b'')
+        self.assertEqual((self.project / '.git/index').read_bytes(), self.original_index)
+
+    def test_two_repositories_cannot_initialize_one_root_differently(self):
+        from duet.workspaces.service import RepositoryCoordinator, RootOwnership
+        second = self.root / 'second-source'
+        second.mkdir()
+        self.fixture_git('-C', str(second), 'init', '--quiet')
+        root = self.root / 'raced-root'
+        root.mkdir()
+        barrier = threading.Barrier(2)
+        def initialize(common):
+            sid = uuid.uuid4().hex
+            with RepositoryCoordinator(common, 'sha1', sid, 'race', initialize=True) as repo:
+                token = repo.begin(session_id=sid, session_root=str(self.root / ('session-' + sid)),
+                    operation_id='race', workspace_id=uuid.uuid4().hex,
+                    request_digest='a'*64, intent_digest='b'*64, kind='create', expected_resources={})
+                owner = RootOwnership(root)
+                observed = owner.preview()
+                barrier.wait(timeout=10)
+                try:
+                    header = owner.initialize(observed, uuid.uuid4().hex, repo.header, sid, 'race', token)
+                except PlanningError as exc:
+                    return exc.code
+                receipt = repo.receipt(token)
+                receipt.update(status='failed', result_digest=digest(header), expected_resources={'root_header': header})
+                repo.save_receipt(receipt)
+                return 'claimed'
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            futures = [pool.submit(initialize, path) for path in (self.project / '.git', second / '.git')]
+            results = [future.result(timeout=20) for future in futures]
+        self.assertEqual(sorted(results), ['claimed', 'ownership_mismatch'])
+        self.assertEqual(len(list(root.iterdir())), 1)
+        self.assertIsNotNone(RootOwnership(root).preview()['header'])
+        self.assertEqual(self.fixture_git('rev-parse', 'HEAD'), self.original_head)
 
 
 if __name__ == '__main__':

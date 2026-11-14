@@ -1,7 +1,7 @@
 # Workspace Service and CLI Contract
 
-Proposed interface, not implemented. No command starts a builder, accepts work,
-integrates a branch or publishes anything.
+show, preview-create and create are implemented. Other controls below remain
+proposed. No command starts a builder, accepts work, integrates a branch or publishes.
 
 ## Common rules
 

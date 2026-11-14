@@ -1,17 +1,17 @@
 # Task Workspace Validation Guide
 
-**Status**: Proposed commands and tests, not implemented. The separate Windows Git
-research probe is recorded in [research.md](research.md); it is not this service.
-No live agent or remote repository access is needed or authorized.
+**Status**: Preview/create/show are implemented for the first workspace story.
+Candidate capture, reconciliation, removal and the full demo remain planned.
+No live agent or remote repository access is needed or authorized by these controls.
 
 ## Foundation checkpoint
 
 Schema-3 storage/upgrade, approval/exclusion checks, bounded ownership records,
 controlled inspection and durable two-store mutation helpers have native tests.
-Internal worktree registration/materialization now use the journal and native cleanup
-proof. No workspace CLI is enabled yet. Full command/capability coverage and public
-create/capture/reconcile/remove controls remain pending; the internal fixture is not
-a user-facing project-building command.
+Worktree registration/materialization use the journal and native cleanup proof.
+Creation saves exact session/run/task, root, branch, base and slot identities;
+readiness does not accept a task or start an agent. Full command/capability coverage,
+capture/reconciliation/removal and integrated building remain pending.
 
 ## Prerequisites
 
@@ -21,6 +21,59 @@ clean tracked starting files and supported checkout configuration. Do not apply
 these fixture instructions to an existing user project. MCP and Spec Kit are not
 runtime requirements. See the [contract](contracts/workspace-cli.md) and
 [data model](data-model.md) for precise authority, retention and scope rules.
+
+## Current creation controls
+
+Use an already approved execution run from the planning/execution CLI. Inspect that
+run to choose an eligible task. The work root must already exist, be empty or
+provably Duet-owned, and be separate from both source and session storage.
+
+The commands below are Windows examples. Replace the example absolute paths and
+run/task IDs with your own. Linux uses native absolute paths instead.
+
+```powershell
+python -m duet.workspaces show --session C:/duet-runs/session
+python -m duet.workspaces preview-create --session C:/duet-runs/session --input preview.json
+python -m duet.workspaces create --session C:/duet-runs/session --input create.json
+```
+
+Example preview input shape:
+
+```json
+{
+  "expected_state_version": 12,
+  "run_id": "existing-approved-run-id",
+  "task_id": "T1",
+  "workspace_id": "0123456789abcdef0123456789abcdef",
+  "policy": {
+    "work_root": "C:/duet-workspaces/task-root",
+    "edit_paths": ["main.py"],
+    "new_paths": [],
+    "delete_paths": [],
+    "candidate_commits": "ask"
+  }
+}
+```
+
+Choose a fresh UUID hex workspace_id once, and reuse it for confirmation. Use the
+current state_version from show. Preview copies no project files and creates no
+repository coordination records. It displays the exact base, path/ref, whole-base
+copy, permissions and local metadata effects, plus result.confirmation_digest.
+
+For create.json, copy the same input and add a fresh operation_id plus
+confirmed_digest equal to that displayed digest. The trusted client must have
+actual permission for the displayed operation; a digest does not prove human identity.
+Explicit denies win. If state/scope changes, inspect and preview again.
+
+Successful creation returns the workspace_id/path/ref/base and saves a ready record
+under storage schema 3. The interface stays schema 1. show reads saved progress,
+usage and blockers; it is not a live diff inspection. Identical completed create
+requests replay their original response before version checks. An uncertain request
+cannot be retried as new Git work. Preserve partial folders, branches and metadata;
+reconciliation/cleanup controls are not yet available at this checkpoint.
+
+Only show, preview-create and create are exposed. No builder, candidate acceptance,
+merge, push, deployment or OS sandbox is provided here.
 
 ## Planned offline demo after implementation
 

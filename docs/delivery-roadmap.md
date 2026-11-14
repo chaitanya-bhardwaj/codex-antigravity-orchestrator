@@ -27,7 +27,9 @@ the planning-state checkpoint alone does not demonstrate that loop.
 
 Spec003 execution contracts now implement the shared authority/accounting foundation
 with deterministic dispatch/review/recovery fixtures. Real task workspaces and the
-Antigravity build/Codex review adapters remain the next building milestones. This
+Antigravity build/Codex review adapters remain the next building milestones. Workspace
+preview/create/show now have a bounded CLI checkpoint; candidate capture, complete
+workspace recovery/cleanup and the real build loop remain unfinished. This
 checkpoint is not a real end-to-end project build.
 
 ## Dependency Order
@@ -169,8 +171,8 @@ and the lead's worker decisions without assuming more workers always helps.
 ## Next Commands and Their Purpose
 
 1. Finish native execution-contract verification and preserve the spec003 evidence in [validation](validation.md).
-2. Specify the next bounded feature: writable isolated task workspaces and protection of the user's starting files. This will be spec004, corresponding to roadmap milestone 003.
-3. Use `$speckit-plan`, `$speckit-tasks` and `$speckit-analyze` before that implementation.
+2. Continue spec004, corresponding to milestone 003: creation controls are implemented; finish candidate capture, reconciliation and safe removal.
+3. Follow the checked task list and existing reviewed design; retain failure evidence and verify each implemented boundary.
 4. Prove a deterministic isolated file change and accepted revision boundary before connecting real builder/reviewer adapters.
 5. Ask separately before any live agent experiment, with concrete scope, selected model/effort and call allowance.
 

@@ -4,8 +4,9 @@
 [data-model.md](data-model.md), [CLI contract](contracts/workspace-cli.md).
 **Status**: Implementation in progress. Setup, schema compatibility, strict policy
 validation, durable mutation helpers and authority/exclusion integration are implemented.
-Internal journaled registration/materialization writes are tested. Public lifecycle
-controls, complete Git command/capability coverage and integrated native proof remain pending.
+Public preview/create/show and their owned slot/record lifecycle are implemented.
+Complete Git command/capability coverage and later capture/reconcile/remove stories
+plus integrated native proof remain pending.
 **Tests**: Required by FR-018. Write the relevant regression/failure cases before
 their implementation; tests use only disposable repositories and deterministic edits.
 **Organization**: Shared setup/foundation, four user stories, final integrated proof.
@@ -20,6 +21,12 @@ Paths below are repository-relative. Git worktrees are not OS sandboxes.
 
 Complete this phase before implementing story controls. Keep Git mutations outside
 agent dispatch and out of long session-lock callbacks.
+
+Implementation dependency clarification: shared journal/owner/profile safeguards
+precede each enabled write. T006/T007/T009 also contain operation-specific coverage
+for later stories (including stale teardown and candidate forms); those remaining
+portions stay open while the corresponding story supplies its implementation.
+No future command form is enabled merely because its contract is documented.
 
 - [X] T003 Add schema compatibility/write-failure tests in tests/test_workspaces.py and tests/test_planning.py: schema-1/2 reads, conflict-safe original-byte backup, explicit 2->3 upgrade, unknown/corrupt-state preservation, and later planning/execution mutations preserving schema 3, approvals, IDs, journals and usage. (FR-006/017)
 - [X] T004 Implement schema-3 workspace_state records/candidates/mutations validation and upgrade in duet/planning/store.py and duet/workspaces/models.py; preserve state.schema2.backup.json and prior schema-1 backup, never silently downgrade/reset execution, and validate separate Git object_format sha1/sha256 with a "full 40/64-character lowercase hexadecimal ID" and required object type rather than execution.models.sha. (FR-006/017)
@@ -36,12 +43,12 @@ agent dispatch and out of long session-lock callbacks.
 **Independent proof**: Create two task worktrees, replay a request, compare original
 source/index/branch/sentinels, and reject dirty, stale or conflicting preparations.
 
-- [ ] T011 [US1] Add create/preview tests in tests/test_workspaces.py for missing approval, stale inputs/settings/base, blocked dependencies, dirty tracked/index state, untracked selected inputs, occupied path/ref, enclosing repository, detached/unborn base and unchanged replay, asserting no agent calls and preserved starting work. (FR-001..006; SC-001/002/004)
-- [ ] T012 [US1] Implement repository/base/policy preview and exact preparation digest in duet/workspaces/service.py and duet/workspaces/models.py, binding run/task, complete base object, checkout profile, source identity, derived path/ref, scoped metadata effects and consent. Validate portable contained paths, exclusion names, case collisions, reserved components and source/session/work_root non-overlap. (FR-001/004/005/007) Bind empty-root state or root_id/header digest and actual directory identity in confirmation; a concurrently initialized different root requires a fresh preview.
-- [ ] T013 [US1] Implement workspace ownership allocation in duet/workspaces/service.py: "At most one nonremoved workspace per run/task", derived work_root/w-<workspace_id> and refs/heads/duet/<session_id>/<workspace_id>, external .duet-ownership/<workspace_id>.json and matching duet:<session_id>:<workspace_id> Git lock reason; refuse adoption or overwrite of unrelated resources. (FR-002/005/014) Initialize .duet-root.json exclusively under the durable receipt protocol, verify creator-receipt provenance and namespace, and bind each slot to root/repository/session/journal plus actual Git registration; copied files alone never establish ownership.
-- [ ] T014 [US1] Implement confirmed create in duet/workspaces/service.py and duet/workspaces/git.py: save intent/schema upgrade before Git, create locked no-checkout branch/worktree at the pinned base, materialize controlled bytes, verify registration/ownership and attach result without holding session.lock during Git mutation; never stash/reset/clean/force or modify starting refs/index. (FR-001..006/013/017)
-- [ ] T015 [US1] Add preview-create/create/show JSON CLI adapters in duet/workspaces/__main__.py and contract tests in tests/test_workspace_cli.py for read-only versus mutating request formats, strict fields, interface version 1 versus storage version 3, UUID conflicts, stable errors and saved-operation replay. (FR-006/007/008)
-- [ ] T016 [US1] Verify two-task separation, original tracked/untracked/ignored sentinel bytes, starting index and branch heads, selected source reproduction, moved roots and unchanged agent counts in tests/test_workspaces.py; document this first bounded checkpoint in specs/004-task-workspaces/quickstart.md without calling it a builder. (FR-002..005/017/018; SC-001/002) Exercise root initialization contention across two repositories, replaced/wrong-version/copied headers, absent creator receipts, orphan slots and unknown root entries without adopting or deleting unrelated resources.
+- [X] T011 [US1] Add create/preview tests in tests/test_workspaces.py for missing approval, stale inputs/settings/base, blocked dependencies, dirty tracked/index state, untracked selected inputs, occupied path/ref, enclosing repository, detached/unborn base and unchanged replay, asserting no agent calls and preserved starting work. (FR-001..006; SC-001/002/004)
+- [X] T012 [US1] Implement repository/base/policy preview and exact preparation digest in duet/workspaces/service.py and duet/workspaces/models.py, binding run/task, complete base object, checkout profile, source identity, derived path/ref, scoped metadata effects and consent. Validate portable contained paths, exclusion names, case collisions, reserved components and source/session/work_root non-overlap. (FR-001/004/005/007) Bind empty-root state or root_id/header digest and actual directory identity in confirmation; a concurrently initialized different root requires a fresh preview.
+- [X] T013 [US1] Implement workspace ownership allocation in duet/workspaces/service.py: "At most one nonremoved workspace per run/task", derived work_root/w-<workspace_id> and refs/heads/duet/<session_id>/<workspace_id>, external .duet-ownership/<workspace_id>.json and matching duet:<session_id>:<workspace_id> Git lock reason; refuse adoption or overwrite of unrelated resources. (FR-002/005/014) Initialize .duet-root.json exclusively under the durable receipt protocol, verify creator-receipt provenance and namespace, and bind each slot to root/repository/session/journal plus actual Git registration; copied files alone never establish ownership.
+- [X] T014 [US1] Implement confirmed create in duet/workspaces/service.py and duet/workspaces/git.py: save intent/schema upgrade before Git, create locked no-checkout branch/worktree at the pinned base, materialize controlled bytes, verify registration/ownership and attach result without holding session.lock during Git mutation; never stash/reset/clean/force or modify starting refs/index. (FR-001..006/013/017)
+- [X] T015 [US1] Add preview-create/create/show JSON CLI adapters in duet/workspaces/__main__.py and contract tests in tests/test_workspace_cli.py for read-only versus mutating request formats, strict fields, interface version 1 versus storage version 3, UUID conflicts, stable errors and saved-operation replay. (FR-006/007/008)
+- [X] T016 [US1] Verify two-task separation, original tracked/untracked/ignored sentinel bytes, starting index and branch heads, selected source reproduction, moved roots and unchanged agent counts in tests/test_workspaces.py; document this first bounded checkpoint in specs/004-task-workspaces/quickstart.md without calling it a builder. (FR-002..005/017/018; SC-001/002) Exercise root initialization contention across two repositories, replaced/wrong-version/copied headers, absent creator receipts, orphan slots and unknown root entries without adopting or deleting unrelated resources.
 
 ## Phase 4: US2 - Save the Exact Candidate for Later Review (P1)
 

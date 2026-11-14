@@ -89,6 +89,29 @@ Future undo must preserve user changes. Future resumptions reconcile uncertain
 attempts before another model call or external effect. Retain old investigation
 checkpoint semantics until an explicit migration specification changes them.
 
+## Implemented Task Workspace Creation
+
+WorkspaceService exposes preview-create, create and show through python -m
+duet.workspaces. Previews bind current approval/settings, clean committed base,
+controlled Git profile, canonical root identity, scope and derived task path/ref.
+They allocate no repository control records. Confirmed creation upgrades the shared
+session to schema 3 and persists intent/receipt before Git mutation.
+
+Creation uses repository -> root -> workspace -> short session ownership, with the
+documented intent-before-first-root initialization exception. Owned slot metadata and
+creating/ready records bind the actual Git registration and index. Terminal session
+attachment precedes the terminal repository receipt while mutation owners remain held.
+Repeated completed requests replay saved outcomes; uncertain operations retain their
+files, refs and evidence and cannot relaunch Git. Native filesystem identity and the
+worktree's common-directory pointer are checked before materialization.
+
+The starting working folder, index and branch are retained. Task copies separate
+files and revision identities; they do not provide OS isolation. Candidate capture,
+full reconciliation/removal, real builders, accepted commits, integration and expanded
+MCP remain later work. The investigation MCP still exposes investigations only.
+See [workspace creation](../../specs/004-task-workspaces/quickstart.md) and the
+[current workflow diagram](visuals/current-system.md#d13-confirmed-task-workspace-creation).
+
 ## Dependency Policy
 
 Keep the existing Python 3.11+ baseline. Bootstrap uses the official Python MCP SDK

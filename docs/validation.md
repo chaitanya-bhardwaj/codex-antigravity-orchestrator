@@ -330,3 +330,45 @@ tampered fields; it does not claim that a JSON record proves native ownership.
 The follow-up full local Windows suite passed: 154 tests, 153 passes and one
 POSIX-only skip. Candidate association checks remain structural until the candidate
 story supplies its end-to-end implementation evidence.
+
+## Spec004 creation controls checkpoint, 2026-11-14
+
+The prior identity fix ce874fd passed run 43433362128 in all four native Windows/Linux
+Python 3.11/3.13 jobs: 154 tests per job, one POSIX-only skip on Windows and two
+Windows-only skips on Linux.
+https://github.com/chaitanya-bhardwaj/codex-antigravity-orchestrator/actions/runs/43433362128
+
+WorkspaceService and python -m duet.workspaces now expose show, preview-create and
+create. Preview binds the current approved run, supported committed base, canonical
+source/repository/root identities, allowed paths, derived task ref/location, permissions
+and exact copy/metadata effects. It creates no repository coordinator or root data and
+does not change the session snapshot. Creation holds repository/root/workspace owners
+through terminal attachment, with the documented intent-before-first-root exception.
+It saves versioned slot proofs and creating/ready records in schema 3. The interface
+remains version 1, and no command launches an agent or accepts/integrates work.
+
+Native Windows Python 3.14.0, Git 2.50.1.windows.1: final full suite ran 168 tests,
+167 passed and one POSIX-only test skipped. Cases include two independent task copies,
+byte/index/branch and untracked/ignored sentinel preservation, exact replay even when
+another request wins the repository lock, denied/stale/dirty/dependent/occupied scopes,
+untracked selected inputs, cross-repository root initialization contention, wrong
+headers, orphan slots, moved/copied roots and retained partial work. Separate-process
+CLI tests verify structured errors, strict input, current version and saved status.
+Directory replacement, redirected worktree common-directory configuration and an
+unexpected pre-materialization task index are refused without overwriting that data.
+Failed initial snapshot saves leave source and work-root content untouched.
+
+A wheel built from this code was installed into a fresh private directory with
+--no-index --no-deps. With Python site-packages disabled, an offline installed-package
+journey planned/approved a deterministic fixture, prepared execution, previewed and
+created a real worktree, then read it through a separate installed CLI process. MCP
+was unavailable, Spec Kit was not installed there, the original index/sentinel and
+usage counters were preserved, and live agent calls were zero. This is creation
+packaging proof, not the complete future workspace/candidate demo.
+
+T011-T016 cover this first story. T006/T007/T009 retain remaining operation-specific
+profile/command/ownership coverage; T017 onward and final integrated verification
+remain open. Capture, live diff inspection, reconciliation, removal, real builders,
+accepted commits and expanded MCP are not available in this checkpoint. Native CI
+for this new creation slice is recorded after its actual run; passing earlier native
+foundations does not substitute for that evidence or complete spec004.
