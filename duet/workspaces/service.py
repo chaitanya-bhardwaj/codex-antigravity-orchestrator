@@ -17,6 +17,7 @@ from .models import (TERMINAL, absolute, object_id, policy, root_header, reposit
                      repository_receipt, slot_record, uuid_hex, task_exclusion, agent_exclusion, policy_base)
 from .capture import CaptureControls
 from .recovery import RecoveryControls
+from .cleanup import CleanupControls
 
 
 def native_path(path, *, directory=True):
@@ -200,7 +201,7 @@ class RootOwnership:
     def __init__(self, root):
         self.root = Path(root)
 
-    def preview(self, *, recovering_receipt=None):
+    def preview(self, *, recovering_receipt=None, removed_workspace=None):
         identity = native_path(self.root)
         entries = []
         for path in self.root.iterdir():
@@ -241,7 +242,7 @@ class RootOwnership:
                 worktree = Path(slot['path'])
                 if worktree.exists():
                     native_path(worktree)
-                elif not slot.get('removed', False):
+                elif not slot.get('removed', False) and slot['workspace_id'] != removed_workspace:
                     fail('ownership_mismatch', 'Unproven missing workspace directory')
                 known.add('w-' + slot['workspace_id'])
         for path in entries:
@@ -301,7 +302,7 @@ class WorkspaceOwners:
                 setattr(self, key, None)
 
 
-class WorkspaceService(RecoveryControls, CaptureControls, PlanningService):
+class WorkspaceService(CleanupControls, RecoveryControls, CaptureControls, PlanningService):
     """Real agent dispatch and accepted-work integration are deliberately absent."""
 
     def envelope(self, state, result):
@@ -682,7 +683,10 @@ class WorkspaceJournal:
                 self._cleanup(mutation)
             from ..execution.models import approved
             run = state['execution']['runs'][mutation['run_id']]
-            approved(state, run, state['source_context'])
+            if mutation['kind'] != 'remove':
+                approved(state, run, state['source_context'])
+            elif state['settings']['permissions']['read'] != 'allow':
+                fail('permission_denied', 'Cleanup requires current read permission')
             agent_exclusion(state, mutation['run_id'], mutation['task_id'])
             if any(state['settings']['permissions'][category] == 'deny' for category in mutation['permission_categories']):
                 fail('permission_denied', 'Current settings deny this workspace operation')

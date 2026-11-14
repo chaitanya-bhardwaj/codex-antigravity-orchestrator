@@ -458,3 +458,25 @@ and operation-wide 120-second deadlines remain unchanged.
 
 Native-matrix results are recorded after completion. Safe removal, the complete
 demo and final spec004 coverage remain pending.
+
+The recovery commit 39139d8 passed
+[native run 43584183441](https://github.com/chaitanya-bhardwaj/codex-antigravity-orchestrator/actions/runs/43584183441).
+Each of the four jobs ran 187 tests: Windows had 186 passes and one POSIX-only skip;
+Linux had 185 passes and two Windows-only skips. Git was 2.56.0.windows.4 on Windows
+and 2.56.1 on both Linux jobs. No live agents were used.
+
+## Spec004 clean teardown checkpoint, 2026-11-14
+
+preview-remove/remove require exact concrete-resource confirmation and current
+read/delete permission without renewing stale build authority. Normal no-force Git
+removal targets only the owned clean working copy. Branches, candidates and root-side
+tombstones are retained. Partial unlock/removal stays uncertain; proven complete
+absence may be attached by reconciliation without another Git write.
+
+Six targeted native Windows tests passed, covering retained candidate/ref/history,
+source/index/sentinel preservation, dirty/staged/ignored/untracked refusal, changed
+ownership/confirmation, uncertain capture exclusion, stale/cancelled task cleanup
+under current delete settings, partial unlock and post-removal save loss. The two
+CLI cases passed the complete create/capture/reconcile/remove/removed-inspection and
+replay journey. Removed inspection reports live_working_copy=false, not a live clean
+diff. No agents were called. Native full-suite results follow actual CI completion.

@@ -136,6 +136,12 @@ Copied headers/slot files alone cannot establish that proof. Removed worktrees k
 their slot tombstone and candidate history; an absent directory is valid only with
 a verified removed record, not silent reclamation of an occupied identifier.
 
+During proven removal recovery, exact path/registration/git-dir absence and the
+retained expected ref may be checked against the original untombstoned slot. Only
+matching stopped-process evidence permits final metadata attachment and the removed
+tombstone. Ordinary root reuse still rejects an absent untombstoned working copy.
+Partial unlock never authorizes relocking, force removal or a retry implicitly.
+
 Creation preview binds canonical root, observed directory identity and either
 empty-root state or existing root_id/header_digest. Capture/removal previews bind
 the same root identity plus exact slot, repository and current resource preconditions.

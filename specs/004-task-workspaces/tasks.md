@@ -5,8 +5,8 @@
 **Status**: Implementation in progress. Setup, schema compatibility, strict policy
 validation, durable mutation helpers and authority/exclusion integration are implemented.
 Public creation, live inspection, exact unreviewed candidates and evidence-based
-reconciliation are implemented. Complete Git command/capability coverage, removal
-and integrated native proof remain pending.
+reconciliation and clean removal are implemented. Complete Git command/capability
+coverage and integrated native proof remain pending.
 **Tests**: Required by FR-018. Write the relevant regression/failure cases before
 their implementation; tests use only disposable repositories and deterministic edits.
 **Organization**: Shared setup/foundation, four user stories, final integrated proof.
@@ -83,11 +83,11 @@ then attach matching proof once or retain conflicts/partial files for inspection
 **Independent proof**: Reject dirty/unowned/active removals, then remove one clean
 owned copy and verify retained refs/candidates/history and original user work.
 
-- [ ] T030 [US4] Add removal tests in tests/test_workspaces.py for dirty tracked/index state, ignored/untracked files, active/uncertain operations or attempts, wrong root/session/ownership, stale delete settings, moved paths and changed tip; assert preservation and no forced/global cleanup. (FR-003/005/007/014/015; SC-001/004/005) Check root header, creator proof, slot nonce and repository receipt before teardown as well as registration/ref; unknown or incomplete proof blocks deletion.
-- [ ] T031 [US4] Implement exact preview-remove and current read/delete authority in duet/workspaces/service.py, allowing narrowly confirmed clean teardown of stale runs or terminal tasks without renewing their execution authority; require explicit concrete-resource confirmation under either preset and retain all other blockers. (FR-007/013..015)
-- [ ] T032 [US4] Implement removal intent, owned registration unlock, normal no-force worktree removal and retained tombstone in duet/workspaces/service.py and duet/workspaces/git.py; preserve candidate/task refs, never delete branches/prune/gc, and leave partial unlock or missing identity uncertain rather than repairing it implicitly. (FR-003/005/013..015)
-- [ ] T033 [US4] Add preview-remove/remove CLI controls and contract tests in duet/workspaces/__main__.py and tests/test_workspace_cli.py: exact digest replay, clean-retained history, denied deletion, no arbitrary recursive path target and no authority escalation through stale-run cleanup. (FR-005..008/015)
-- [ ] T034 [US4] Verify interruption before/after unlock/removal, matching absence versus lost registration, retained branch/candidate reachability, unrelated workspace survival and default retention in tests/test_workspaces.py; repeated confirmed operations must not delete additional resources or spend agent calls. (FR-003/006/013..015/017/018; SC-001/005)
+- [X] T030 [US4] Add removal tests in tests/test_workspace_removal.py for dirty tracked/index state, ignored/untracked files, active/uncertain operations or attempts, wrong root/session/ownership, stale delete settings, moved paths and changed tip; assert preservation and no forced/global cleanup. (FR-003/005/007/014/015; SC-001/004/005) Check root header, creator proof, slot nonce and repository receipt before teardown as well as registration/ref; unknown or incomplete proof blocks deletion.
+- [X] T031 [US4] Implement exact preview-remove and current read/delete authority in duet/workspaces/cleanup.py and duet/workspaces/service.py, allowing narrowly confirmed clean teardown of stale runs or terminal tasks without renewing their execution authority; require explicit concrete-resource confirmation under either preset and retain all other blockers. (FR-007/013..015)
+- [X] T032 [US4] Implement removal intent, owned registration unlock, normal no-force worktree removal and retained tombstone in duet/workspaces/cleanup.py and duet/workspaces/service.py and duet/workspaces/git.py; preserve candidate/task refs, never delete branches/prune/gc, and leave partial unlock or missing identity uncertain rather than repairing it implicitly. (FR-003/005/013..015)
+- [X] T033 [US4] Add preview-remove/remove CLI controls and contract tests in duet/workspaces/__main__.py and tests/test_workspace_cli.py: exact digest replay, clean-retained history, denied deletion, no arbitrary recursive path target and no authority escalation through stale-run cleanup. (FR-005..008/015)
+- [X] T034 [US4] Verify interruption before/after unlock/removal, matching absence versus lost registration, retained branch/candidate reachability, unrelated workspace survival and default retention in tests/test_workspace_removal.py; repeated confirmed operations must not delete additional resources or spend agent calls. (FR-003/006/013..015/017/018; SC-001/005)
 
 ## Phase 7: Integrated Verification and Handoff
 

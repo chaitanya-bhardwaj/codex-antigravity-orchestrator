@@ -115,8 +115,8 @@ unreviewed candidate and advances only the task's current_parent. No-change requ
 create no commit; simulated execution refuses real workspace tasks.
 
 The starting working folder, index and branch are retained. Task copies separate
-files and revision identities; they do not provide OS isolation. Full
-removal, real builders, accepted commits, integration and expanded
+files and revision identities; they do not provide OS isolation.
+Real builders, accepted commits, integration and expanded
 MCP remain later work. The investigation MCP still exposes investigations only.
 See [workspace controls](../../specs/004-task-workspaces/quickstart.md) and the
 [current workflow diagram](visuals/current-system.md#d13-confirmed-task-workspace-creation).
@@ -131,6 +131,15 @@ proof, partial files, unexpected tips and incomplete index sync remain excluded.
 Reconciliation has separate replayable history, preserves newer candidates and
 permits stale-plan inspection without renewing execution authority. Saved status
 lists shared pending receipt identities and cleanup availability.
+
+Clean removal requires current read/delete permission and exact resource confirmation,
+even when the old build plan is stale or its task is terminal. It rechecks the owned
+registration, parent index and all working files before unlocking and normal no-force
+Git removal. Task refs and candidates remain, with a root-side tombstone. Complete
+matching absence can be reconciled; partial unlock/removal stays uncertain without
+repair or retry. Removed inspection reports retained history and verified absence,
+with live_working_copy=false rather than claiming a clean live folder. External
+writers are not frozen by Duet locks; supported operation requires a trusted local host.
 
 ## Dependency Policy
 

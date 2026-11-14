@@ -102,6 +102,14 @@ class RecoveryControls:
         record = state['workspace_state']['records'].get(mutation['workspace_id'])
         if record is None:
             fail('partial_resources', 'No complete owned workspace record exists')
+        if mutation['kind'] == 'remove':
+            outcome, result, observed = self._classify_removed(state, mutation, receipt, git)
+            if mutation['status'] in TERMINAL:
+                response = state['operations'][mutation['operation_id']]['response']
+                if response is None or digest(response['result']) != mutation['result_digest'] or response['result'] != result:
+                    fail('evidence_conflict', 'Terminal removal history differs from its verified result')
+                outcome['classification'] = 'already_completed'
+            return outcome, result, observed
         self._workspace_proof(state, record, git, recovering_receipt=receipt)
         if mutation['status'] in TERMINAL:
             response = state['operations'][mutation['operation_id']]['response']
@@ -226,8 +234,11 @@ class RecoveryControls:
                     state['workspace_state']['candidates'][cid] = candidate
                     record['candidate_ids'].append(cid)
                     record['current_parent'] = candidate['commit_id']
-                record.update(lifecycle='ready', active_mutation_id=None, blockers=[],
-                    last_known_index_digest=observed['index_digest'], registration_digest=digest(observed['registration']))
+                if outcome['classification'] == 'remove_completed':
+                    self._attach_removed(state, record['id'], current['resource_preconditions']['slot'])
+                else:
+                    record.update(lifecycle='ready', active_mutation_id=None, blockers=[],
+                        last_known_index_digest=observed['index_digest'], registration_digest=digest(observed['registration']))
                 current.update(status='failed' if outcome['classification'] == 'capture_unpublished' else 'completed',
                     phase='finished', completed_at=now(), result_digest=digest(original_result))
             state['state_version'] += 1

@@ -1,7 +1,7 @@
 # Task Workspace Validation Guide
 
 **Status**: Creation, live inspection and exact unreviewed candidate capture are implemented.
-Evidence-based reconciliation is implemented; removal and the full demo remain planned.
+Reconciliation and confirmed clean removal are implemented; the full demo remains planned.
 No live agent or remote repository access is needed or authorized by these controls.
 
 ## Foundation checkpoint
@@ -11,7 +11,7 @@ controlled inspection and durable two-store mutation helpers have native tests.
 Worktree registration/materialization use the journal and native cleanup proof.
 Creation saves exact session/run/task, root, branch, base and slot identities;
 readiness does not accept a task or start an agent. Full command/capability coverage,
-removal and integrated building remain pending.
+the full demo and integrated building remain pending.
 
 ## Prerequisites
 
@@ -70,7 +70,7 @@ under storage schema 3. The interface stays schema 1. show reads saved progress,
 usage and blockers; it is not a live diff inspection. Identical completed create
 requests replay their original response before version checks. An uncertain request
 cannot be retried as new Git work. Preserve partial folders, branches and metadata;
-use explicit reconciliation to establish known outcomes; cleanup is not yet available.
+use explicit reconciliation to establish known outcomes before considering clean teardown.
 
 ## Inspect and save a candidate
 
@@ -126,6 +126,28 @@ Identical reconciliation requests replay the saved result. To inspect changed ev
 later, use a new operation ID and current version. A terminal session outcome can be
 proven while the repository marker still needs finalization after a save failure;
 show remains the place to check current repository blockers.
+
+## Remove a clean owned copy
+
+preview-remove.json takes workspace_id and the current expected_state_version. It
+shows the exact folder/registration to remove and branch/candidate history retained.
+For remove.json, add a fresh operation_id and the returned confirmed_digest.
+
+```powershell
+python -m duet.workspaces preview-remove --session C:/duet-runs/session --input preview-remove.json
+python -m duet.workspaces remove --session C:/duet-runs/session --input remove.json
+```
+
+Both presets require concrete-resource confirmation. Current read/delete permission
+is checked independently of old build approval. This permits clean teardown of stale
+or terminal tasks without authorizing another build. Dirty/staged/untracked/ignored,
+active, uncertain or unowned copies are refused. Removal never forces, prunes, deletes
+branches or discards unknown files. The root, ref, candidates and tombstone remain.
+
+An interruption after unlock stays blocked without relocking or retrying. Proven
+complete removal can be reconciled from matching absence and stopped-process evidence.
+inspect on a removed record verifies retained history/absence and returns
+live_working_copy=false with no live file diff; it does not invent a clean working tree.
 
 ## Planned offline demo after implementation
 

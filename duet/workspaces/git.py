@@ -90,7 +90,7 @@ class GitRepository:
             self.temporary.cleanup()
             self.temporary = None
 
-    def _read(self, argv, *, limit=4 * 1024 * 1024, allowed=(0,), workspace=None):
+    def _read(self, argv, *, limit=4 * 1024 * 1024, allowed=(0,), workspace=None, locked=True):
         """Private implementation detail, never a caller-controlled service interface."""
         remaining = 120 - (time.monotonic() - self.started)
         if remaining <= 0:
@@ -100,7 +100,7 @@ class GitRepository:
         try:
             cwd = self.project if workspace is None else Path(workspace['path'])
             if workspace is not None:
-                self.workspace_ownership(workspace)
+                self.workspace_ownership(workspace, locked=locked)
             result = asyncio.run(run_process([*self.prefix[:-1], str(cwd), *argv], cwd, log,
                 min(30, remaining), env=self.env, output_limit=limit + 65536))
             raw = log.with_suffix('.stdout').read_bytes()
@@ -337,7 +337,7 @@ class GitRepository:
         return result
 
 
-    def workspace_ownership(self, record):
+    def workspace_ownership(self, record, *, locked=True):
         path = Path(record['path'])
         ref = record['task_ref']
         reason = 'duet:' + record['session_id'] + ':' + record['id']
@@ -370,7 +370,9 @@ class GitRepository:
         if len(back_raw) > 4096 or Path(back_raw.decode('utf-8').strip()).resolve() != pointer:
             fail('ownership_mismatch', 'Worktree registration does not point back to its owned path')
         matching = [r for r in self.registrations() if Path(r['worktree']).resolve() == path]
-        if len(matching) != 1 or matching[0].get('branch') != ref or matching[0].get('locked') != reason:
+        if (len(matching) != 1 or matching[0].get('branch') != ref
+                or locked and matching[0].get('locked') != reason
+                or not locked and 'locked' in matching[0]):
             fail('ownership_mismatch', 'Worktree registration/ref/lock reason changed')
         if self.refs().get(ref) != matching[0]['HEAD']:
             fail('ownership_mismatch', 'Owned branch and worktree tip differ')
@@ -379,9 +381,9 @@ class GitRepository:
             fail('ownership_mismatch', 'Owned task ref became symbolic')
         return {**matching[0], 'git_dir': str(git_dir)}
 
-    def inspect_workspace(self, record):
+    def inspect_workspace(self, record, *, locked=True):
         """Read raw files and index; never refresh an index or run content filters."""
-        proof = self.workspace_ownership(record)
+        proof = self.workspace_ownership(record, locked=locked)
         if (proof['git_dir'] != record['worktree_git_dir']
                 or proof['HEAD'] != record['current_parent']):
             fail('ownership_mismatch', 'Task registration or tip differs from the saved candidate')
@@ -392,7 +394,7 @@ class GitRepository:
                 fail('unsupported_repository', 'Task has unsupported active Git state')
         parent = self.read_tree(record['current_parent'])
         index = self.index_bytes(git_dir)
-        _, raw = self._read(('ls-files', '-z', '--stage'), workspace=record)
+        _, raw = self._read(('ls-files', '-z', '--stage'), workspace=record, locked=locked)
         actual = {}
         for entry in nul_records(raw):
             try:
@@ -408,10 +410,11 @@ class GitRepository:
             actual[name] = {'mode': mode, 'oid': oid}
         if actual != {name: {key: item[key] for key in ('mode', 'oid')} for name, item in parent.items()}:
             fail('workspace_staged', 'Task index differs from its recorded parent')
-        _, flags = self._read(('ls-files', '-v', '-z'), workspace=record)
+        _, flags = self._read(('ls-files', '-v', '-z'), workspace=record, locked=locked)
         if any(not entry.startswith(b'H ') for entry in nul_records(flags)):
             fail('unsupported_repository', 'Task has unsupported index flags')
-        _, ignored_raw = self._read(('ls-files', '--others', '--ignored', '--exclude-standard', '-z'), workspace=record)
+        _, ignored_raw = self._read(('ls-files', '--others', '--ignored', '--exclude-standard', '-z'),
+                                   workspace=record, locked=locked)
         try:
             ignored = [name.decode('utf-8') for name in nul_records(ignored_raw)]
         except UnicodeError as exc:
@@ -469,7 +472,7 @@ class GitRepository:
                 elif old is None or item['oid'] != old['oid'] or item['mode'] != old['mode']:
                     result[name] = {'kind': 'add' if old is None else 'edit', **item}
             return result
-        if self.index_bytes(git_dir) != index or self.workspace_ownership(record) != proof:
+        if self.index_bytes(git_dir) != index or self.workspace_ownership(record, locked=locked) != proof:
             fail('stale_context', 'Task index or tip changed during inspection')
         return {'registration': proof, 'index_digest': hashlib.sha256(index).hexdigest(),
             'changes': changes(parent), 'changes_from_base': changes(self.read_tree(record['base_commit'])),
@@ -580,8 +583,16 @@ class GitWorkspaceWriter:
         from .service import WorkspaceService
         with self.journal.store.transaction() as state:
             mutation, _ = self.journal._matching(state)
-        WorkspaceService(self.journal.store.root).authorized(state, mutation['run_id'], mutation['task_id'],
-            self.git, owning_operation=self.journal.operation_id)
+        service = WorkspaceService(self.journal.store.root)
+        if self.kind == 'remove':
+            record = state['workspace_state']['records'][self.workspace_id]
+            service._removal_authorized(state, record, owning_operation=self.journal.operation_id)
+            observed = self.git.inspect_workspace(record, locked=phase != 'remove-worktree')
+            if observed['changes'] or observed['ignored_paths']:
+                fail('workspace_dirty', 'Task content changed before clean removal')
+        else:
+            service.authorized(state, mutation['run_id'], mutation['task_id'],
+                self.git, owning_operation=self.journal.operation_id)
         if (native_path(self.root) != self.header['directory_identity']
                 or bounded_json(self.root / '.duet-root.json', 4096) != self.header):
             fail('ownership_mismatch', 'Root directory changed')
@@ -761,3 +772,17 @@ class GitWorkspaceWriter:
             fail('workspace_uncertain', 'Task index changed after synchronization')
         self.journal.checkpoint('index-synced', index_digest=new_digest, index_synced=True)
         return new_digest
+
+    def remove(self, record):
+        if self.kind != 'remove':
+            fail('permission_denied', 'Only a removal intent can remove its working copy')
+        proof = self.ownership()
+        if proof['HEAD'] != record['current_parent']:
+            fail('ownership_mismatch', 'Task tip changed before removal')
+        self._effect('unlock-worktree', ('worktree', 'unlock', str(self.path)))
+        self.git.workspace_ownership(record, locked=False)
+        self._effect('remove-worktree', ('worktree', 'remove', str(self.path)))
+        if (self.path.exists() or self.path.is_symlink() or Path(proof['git_dir']).exists()
+                or any(Path(r['worktree']).resolve() == self.path for r in self.git.registrations())
+                or self.git.refs().get(self.ref) != record['current_parent']):
+            fail('workspace_uncertain', 'Removed worktree absence and retained ref could not be verified')

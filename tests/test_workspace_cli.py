@@ -66,6 +66,20 @@ class WorkspaceCLITests(unittest.TestCase):
         self.assertEqual(code, 0, recovered)
         self.assertEqual(recovered['result']['classification'], 'already_completed')
         self.assertEqual(self.invoke('reconcile', reconciliation), (0, recovered))
+        proposed_remove = {'workspace_id': request['workspace_id'],
+            'expected_state_version': self.planning._current()['state_version']}
+        code, preview = self.invoke('preview-remove', proposed_remove)
+        self.assertEqual(code, 0, preview)
+        removal = {**proposed_remove, 'operation_id': 'cli-remove',
+            'confirmed_digest': preview['result']['confirmation_digest']}
+        code, removed = self.invoke('remove', removal)
+        self.assertEqual(code, 0, removed)
+        self.assertEqual(removed['result']['lifecycle'], 'removed')
+        self.assertEqual(self.invoke('remove', removal), (0, removed))
+        code, inspected = self.invoke('inspect', {'workspace_id': request['workspace_id']})
+        self.assertEqual(code, 0, inspected)
+        self.assertTrue(inspected['result']['inspection_complete'])
+        self.assertFalse(inspected['result']['live_working_copy'])
         self.assertEqual((self.project / '.git/index').read_bytes(), self.original_index)
         self.assertEqual(self.planning._current()['usage'], self.original_usage)
 

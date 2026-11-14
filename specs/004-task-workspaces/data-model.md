@@ -4,8 +4,8 @@ Normative detail contracts: [ownership/recovery](contracts/ownership-protocol.md
 and [controlled Git profile](contracts/git-profile.md). These supplement the records
 below; a native lock without the durable repository receipts is insufficient.
 
-Storage schema 3 supports creation, unreviewed candidates and evidence-based recovery;
-removal remains an implementation contract. Duet digests use
+Storage schema 3 supports creation, unreviewed candidates, evidence-based recovery
+and confirmed clean working-copy removal. Duet digests use
 canonical digest version 1. Git object IDs are separate typed values: object_format
 sha1/sha256 plus a full 40/64-character lowercase hexadecimal ID, verified as the
 expected commit/tree/blob type. Never validate a Git ID using execution.models.sha.

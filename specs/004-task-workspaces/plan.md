@@ -1,7 +1,7 @@
 # Implementation Plan: Isolated Task Workspaces
 
 **Branch**: `main` | **Date**: 2026-11-13 | **Spec**: [spec.md](spec.md)
-**Status**: Implementation in progress; creation/capture/recovery controls implemented, cleanup pending.
+**Status**: Implementation in progress; creation/capture/recovery/removal controls implemented; final proof pending.
 
 ## Summary
 
@@ -92,6 +92,7 @@ duet/workspaces/
   service.py        # authority, intent, mutations and reconciliation
   capture.py        # live inspection, exact capture consent and candidate attachment
   recovery.py       # evidence-based metadata reconciliation, never Git writes
+  cleanup.py        # confirmed clean-copy removal and retained-history proof
   fixtures.py       # disposable actual-file demonstration, no model calls
 duet/planning/store.py  # schema 1/2/3 validation and upgrade preservation
 duet/execution/service.py # reject conflicting workspace ownership during dispatch

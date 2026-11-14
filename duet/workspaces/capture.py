@@ -75,9 +75,13 @@ class CaptureControls:
         from .service import RepositoryCoordinator
         try:
             with GitRepository(Path(state['project_root']), require_clean=False) as git:
+                if record['lifecycle'] == 'removed':
+                    self._inspect_removed(state, record, git)
+                    result.update(inspection_complete=True, owner_status='removed_verified', live_working_copy=False)
+                    return self.envelope(state, result)
                 self._workspace_proof(state, record, git)
                 observed = git.inspect_workspace(record)
-                result.update(inspection_complete=True, owner_status='verified',
+                result.update(inspection_complete=True, owner_status='verified', live_working_copy=True,
                     changed_paths=list(observed['changes']), changes=observed['changes'],
                     changes_from_base=observed['changes_from_base'],
                     index_digest=observed['index_digest'], ignored_paths=observed['ignored_paths'],

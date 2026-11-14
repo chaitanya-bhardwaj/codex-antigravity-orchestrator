@@ -2,7 +2,7 @@
 
 **Feature Branch**: `main`
 **Created**: 2026-11-13
-**Status**: Implementation in progress; creation/capture/recovery implemented, cleanup pending
+**Status**: Implementation in progress; workspace lifecycle controls implemented; final proof pending
 **Input**: Start spec004 after execution contracts: separate local task working copies, exact base/candidate identities, protection of user files, and recoverable workspace lifecycle.
 
 ## User Scenarios & Testing *(mandatory)*
