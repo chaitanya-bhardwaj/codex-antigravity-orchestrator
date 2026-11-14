@@ -171,7 +171,7 @@ and the lead's worker decisions without assuming more workers always helps.
 ## Next Commands and Their Purpose
 
 1. Finish native execution-contract verification and preserve the spec003 evidence in [validation](validation.md).
-2. Continue spec004, corresponding to milestone 003: creation and unreviewed candidate capture are implemented; finish reconciliation, safe removal and the installed demo.
+2. Continue spec004, corresponding to milestone 003: creation, unreviewed candidates and reconciliation are implemented; finish safe removal and the installed demo.
 3. Follow the checked task list and existing reviewed design; retain failure evidence and verify each implemented boundary.
 4. Prove a deterministic isolated file change and accepted revision boundary before connecting real builder/reviewer adapters.
 5. Ask separately before any live agent experiment, with concrete scope, selected model/effort and call allowance.

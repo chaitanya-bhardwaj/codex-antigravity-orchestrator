@@ -1,7 +1,7 @@
 # Workspace Service and CLI Contract
 
-show, preview-create, create, inspect, preview-capture and capture are implemented.
-Reconciliation, removal and demo remain proposed. No command starts a builder,
+show, preview-create, create, inspect, preview-capture, capture and reconcile are implemented.
+Removal and demo remain proposed. No command starts a builder,
 accepts work, integrates a branch or publishes to a remote.
 
 ## Common rules
@@ -128,6 +128,21 @@ Additional typed codes:
 Only busy control failures are retryable. This never authorizes repeating an
 uncertain Git phase. All responses report real_builder_available=false and
 project_execution_complete=false; a saved candidate always has review_status=unreviewed.
+
+reconcile returns reconciled and classification plus structured blockers. A successful
+CLI response may report reconciled=false: it saved a conservative inspection outcome,
+without clearing uncertainty. Missing receipts/process proof, partial registrations,
+unexpected refs, changed content and incomplete index synchronization remain blocked.
+Known unpublished capture objects can be retained with a failed operation, without
+changing the ref or claiming loose-object durability. A complete matching candidate
+is attached once; an older operation cannot reset a newer candidate.
+
+Reconciliation has its own replayable operation ID. It can finish a matching terminal
+session/pending-repository save gap with proven resources and cleanup evidence. It
+does not repair files, retry Git or renew stale execution authority. A further save
+failure can leave the repository marker pending; use show and a new reconciliation
+request, not blind replay of the original Git action. Saved replay is a historical
+result, not a live guarantee that repository exclusion has since cleared.
 
 repository_uncertain identifies the blocking repository token/session/operation and
 process-proof availability without reading arbitrary foreign source/config contents.

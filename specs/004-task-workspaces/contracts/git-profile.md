@@ -51,7 +51,7 @@ not shell substitution. NUL-delimited output is decoded strictly with explicit l
 | Capability/identity RO | --version; rev-parse --show-toplevel, --absolute-git-dir, --git-common-dir, --show-object-format, --is-bare-repository, --is-shallow-repository; rev-parse --verify HEAD^{commit}; symbolic-ref -q HEAD |
 | Configuration RO | config --includes --null --list --show-origin; capture bounded bytes for hashing/key checks only, never log secret-bearing values |
 | Refs/registration RO | worktree list --porcelain -z; for-each-ref --format=%(refname)%00%(objectname)%00 -- refs/heads or the generated task-ref namespace; symbolic-ref -q <owned-task-ref> to reject symbolic ownership |
-| Tree/blob RO | ls-tree -r -z -l --full-tree <full-commit>; cat-file -t/-s <full-object>; cat-file blob <full-blob> |
+| Tree/blob/commit RO | ls-tree -r -z -l --full-tree <full-commit>; cat-file -t/-s <full-object>; cat-file blob <full-blob>; cat-file commit <full-expected-commit> for exact recovery verification, output <=32 KiB |
 | Index/untracked RO | ls-files -z --stage; ls-files -v -z; ls-files --others --exclude-standard -z; ls-files --others --ignored --exclude-standard -z |
 | Diff RO | diff-index --cached --raw -z --no-renames --no-ext-diff --no-textconv <full-parent>; diff-files --raw -z --no-renames --no-ext-diff --no-textconv; diff-tree --no-commit-id -r --raw -z --no-renames --no-ext-diff --no-textconv <full-parent> <full-candidate> |
 | New task metadata | worktree add --no-checkout --lock --reason <owned-reason> -b <derived-branch> <derived-path> <full-base> |

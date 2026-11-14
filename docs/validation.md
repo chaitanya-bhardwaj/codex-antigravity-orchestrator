@@ -415,3 +415,46 @@ per-command and per-operation Git deadlines are unchanged.
 Native CI results for this milestone are recorded after actual completion.
 Reconciliation, removal and the full installed demo remain
 pending; this checkpoint does not complete spec004 or implement a real builder.
+
+The capture commit 6911cc6 passed
+[native run 43580960246](https://github.com/chaitanya-bhardwaj/codex-antigravity-orchestrator/actions/runs/43580960246).
+All four jobs ran 176 tests: Windows Python 3.11/3.13 had 175 passes and one
+POSIX-only skip; Linux Python 3.11/3.13 had 174 passes and two Windows-only skips.
+
+## Spec004 recovery checkpoint, 2026-11-14
+
+WorkspaceService adds reconcile, with its own operation ID, replayable outcome and
+structured classification. It acquires repository/root/workspace owners, verifies
+the immutable private intent and originating session, and checks matching native
+cleanup evidence before attaching a proven outcome. Raw candidate commit headers,
+parent/tree/attribution and changed blob bytes are verified through controlled
+read-only Git. No recovery path launches a Git write or agent, repairs an index,
+deletes partial files or renews stale execution authority.
+
+Initial targeted runs passed six recovery tests, then nine expanded cases, plus
+the two CLI cases. These cover stale-source recovery, completed creation/capture,
+unpublished objects retained as a failed operation, incomplete index sync, missing
+receipts/evidence, no-change metadata save gaps, immutable newer candidates, replay,
+conflicting request IDs and terminal-session/pending-repository splits. Native lock
+contention and moved-origin exclusion retain shared uncertainty. The final full
+suite also includes partial registration and session-only saved cleanup proof.
+
+Missing, mismatched or incomplete proof returns reconciled=false and retains the
+original exclusion and files. show identifies pending repository token, session,
+operation and process-proof availability without reading foreign source contents.
+An identical reconciliation response is historical; after another metadata save
+failure, show and a new reconciliation request establish current marker status.
+Worktrees still provide file separation rather than OS isolation.
+
+Native Windows Python 3.14: the full suite passed 187 tests, with 186 passes and
+one POSIX-only skip (798.3 seconds). The final two targeted interruption/history
+checks passed separately. A wheel installed offline with no optional dependencies
+passed an actual interrupted-capture/reconciliation journey with site-packages
+disabled: MCP unavailable, no runtime Spec Kit, exact unreviewed candidate restored,
+separate CLI status, preserved source/index/usage and zero live agent calls.
+All 76 relative links in changed Markdown resolved. The overall CI job allowance
+is now 20 minutes for the expanded Windows failure suite; Git's individual 30-second
+and operation-wide 120-second deadlines remain unchanged.
+
+Native-matrix results are recorded after completion. Safe removal, the complete
+demo and final spec004 coverage remain pending.

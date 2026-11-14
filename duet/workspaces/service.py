@@ -16,6 +16,7 @@ from ..planning.store import atomic_bytes, read_json
 from .models import (TERMINAL, absolute, object_id, policy, root_header, repository_header,
                      repository_receipt, slot_record, uuid_hex, task_exclusion, agent_exclusion, policy_base)
 from .capture import CaptureControls
+from .recovery import RecoveryControls
 
 
 def native_path(path, *, directory=True):
@@ -108,7 +109,7 @@ class RepositoryCoordinator:
             self.lock = None
 
     @classmethod
-    def peek(cls, common, object_format):
+    def observation(cls, common, object_format):
         """Bounded observation for previews; creates no locks or control records."""
         coordinator = cls(common, object_format, 'preview', 'preview')
         if not coordinator.control.exists():
@@ -128,6 +129,14 @@ class RepositoryCoordinator:
                 or coordinator.header['object_format'] != object_format):
             fail('ownership_mismatch', 'Repository coordinator identity mismatch')
         native_path(coordinator.control / 'mutations')
+        coordinator.receipts()
+        return coordinator
+
+    @classmethod
+    def peek(cls, common, object_format):
+        coordinator = cls.observation(common, object_format)
+        if coordinator is None:
+            return None
         coordinator.require_clear()
         return coordinator.header
 
@@ -191,7 +200,7 @@ class RootOwnership:
     def __init__(self, root):
         self.root = Path(root)
 
-    def preview(self):
+    def preview(self, *, recovering_receipt=None):
         identity = native_path(self.root)
         entries = []
         for path in self.root.iterdir():
@@ -208,7 +217,8 @@ class RootOwnership:
         receipt = repository_receipt(bounded_json(creator / 'mutations' / (header['creation_token'] + '.json'), 16384))
         if (repo['repository_id'] != header['creator_repository_id']
                 or repo['common_git_dir'] != header['creator_common_git_dir']
-                or receipt['repository_id'] != repo['repository_id'] or receipt['status'] not in TERMINAL
+                or receipt['repository_id'] != repo['repository_id']
+                or receipt['status'] not in TERMINAL and receipt != recovering_receipt
                 or receipt['token'] != header['creation_token']
                 or receipt['operation_id'] != header['created_by_operation']
                 or receipt['session_id'] != header['created_by_session']
@@ -291,7 +301,7 @@ class WorkspaceOwners:
                 setattr(self, key, None)
 
 
-class WorkspaceService(CaptureControls, PlanningService):
+class WorkspaceService(RecoveryControls, CaptureControls, PlanningService):
     """Real agent dispatch and accepted-work integration are deliberately absent."""
 
     def envelope(self, state, result):
@@ -307,19 +317,40 @@ class WorkspaceService(CaptureControls, PlanningService):
         blockers, seen = [], set()
         for mutation in workspace['mutations'].values():
             if mutation['status'] not in TERMINAL:
-                blockers.append({'code': 'workspace_uncertain', 'operation_id': mutation['operation_id']})
-        for record in workspace['records'].values():
-            repository = record['repository']
+                blockers.append({'code': 'workspace_uncertain', 'operation_id': mutation['operation_id'],
+                    'workspace_id': mutation['workspace_id'], 'repository_token': mutation['repository_token'],
+                    'cleanup_recorded': bool(mutation['process_evidence'].get('cleanup_receipt_digest'))})
+        repositories = [(r['id'], r['repository']) for r in workspace['records'].values()]
+        for mutation in workspace['mutations'].values():
+            preconditions = mutation['resource_preconditions']
+            if mutation['kind'] == 'create' and {'common_git_dir', 'object_format'} <= preconditions.keys():
+                repositories.append((mutation['workspace_id'], preconditions))
+        for workspace_id, repository in repositories:
             common = repository['common_git_dir']
             if common in seen:
                 continue
             seen.add(common)
             try:
-                RepositoryCoordinator.peek(Path(common), repository['object_format'])
+                observed = RepositoryCoordinator.observation(Path(common), repository['object_format'])
+                if observed is not None:
+                    for receipt in observed.receipts().values():
+                        if receipt['status'] not in TERMINAL:
+                            blockers.append({'code': 'repository_uncertain', 'repository_token': receipt['token'],
+                                'session_id': receipt['session_id'], 'operation_id': receipt['operation_id'],
+                                'workspace_id': receipt['workspace_id'], 'process_state': receipt['process_state'],
+                                'cleanup_recorded': bool(receipt['process_evidence'].get('cleanup_receipt_digest'))})
             except (PlanningError, OSError) as exc:
                 blockers.append({'code': exc.code if isinstance(exc, PlanningError) else 'ownership_mismatch',
-                                 'workspace_id': record['id']})
+                                 'workspace_id': workspace_id})
+        history = []
+        for operation_id, operation in state['operations'].items():
+            response = operation['response']
+            result = response.get('result') if isinstance(response, dict) else None
+            if isinstance(result, dict) and {'reconciled', 'classification', 'mutation_operation_id'} <= result.keys():
+                history.append({'operation_id': operation_id, 'state_version': response['state_version'],
+                                **copy.deepcopy(result)})
         return self.envelope(state, {**workspace, 'blockers': blockers, 'live_inspection': False,
+            'recovery': self.recovery_projection(state), 'reconciliations': history,
             'usage': {role: usage_summary(state, role) for role in ('codex', 'agy')}})
 
     def _create_gate(self, state, request):

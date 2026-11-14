@@ -19,14 +19,14 @@ class CaptureControls:
         except KeyError as exc:
             raise PlanningError('invalid_input', 'Unknown task workspace') from exc
 
-    def _workspace_proof(self, state, record, git):
+    def _workspace_proof(self, state, record, git, *, recovering_receipt=None):
         from .service import RootOwnership, RepositoryCoordinator, bounded_json, native_path
         origin = state['workspace_state']['mutations'][record['created_operation_id']]['resource_preconditions']
         if (origin.get('repository_directory_identity') != native_path(git.common)
                 or origin.get('project_directory_identity') != native_path(git.project)):
             fail('ownership_mismatch', 'Original repository directory identity changed')
         root = Path(record['work_root'])
-        snapshot = RootOwnership(root).preview()
+        snapshot = RootOwnership(root).preview(recovering_receipt=recovering_receipt)
         header = snapshot['header']
         if (header is None or header['root_id'] != record['root_id']
                 or digest(header) != record['root_header_digest']
@@ -44,7 +44,8 @@ class CaptureControls:
                 or repository.header['repository_id'] != slot['repository_id']
                 or repository.header['common_git_dir'] != str(git.common)
                 or repository.header['object_format'] != git.object_format
-                or receipt['kind'] != 'create' or receipt['status'] != 'completed'
+                or receipt['kind'] != 'create'
+                or receipt['status'] != 'completed' and receipt != recovering_receipt
                 or receipt['session_id'] != state['session_id'] or receipt['session_root'] != str(self.store.root)
                 or receipt['workspace_id'] != record['id']
                 or receipt['operation_id'] != record['created_operation_id']):
@@ -65,6 +66,7 @@ class CaptureControls:
             'lifecycle': record['lifecycle'], 'candidates': [copy.deepcopy(state['workspace_state']['candidates'][cid])
                 for cid in record['candidate_ids']], 'inspection_complete': False,
             'active_mutation_id': record['active_mutation_id'],
+            'recovery': self.recovery_projection(state, record['id']),
             'authority_current': False, 'owner_status': 'unverified', 'changed_paths': None,
             'changes_from_base': None, 'blockers': []}
         if state['settings']['permissions']['read'] != 'allow':

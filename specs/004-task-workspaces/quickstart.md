@@ -1,7 +1,7 @@
 # Task Workspace Validation Guide
 
 **Status**: Creation, live inspection and exact unreviewed candidate capture are implemented.
-Reconciliation, removal and the full demo remain planned.
+Evidence-based reconciliation is implemented; removal and the full demo remain planned.
 No live agent or remote repository access is needed or authorized by these controls.
 
 ## Foundation checkpoint
@@ -11,7 +11,7 @@ controlled inspection and durable two-store mutation helpers have native tests.
 Worktree registration/materialization use the journal and native cleanup proof.
 Creation saves exact session/run/task, root, branch, base and slot identities;
 readiness does not accept a task or start an agent. Full command/capability coverage,
-reconciliation/removal and integrated building remain pending.
+removal and integrated building remain pending.
 
 ## Prerequisites
 
@@ -70,7 +70,7 @@ under storage schema 3. The interface stays schema 1. show reads saved progress,
 usage and blockers; it is not a live diff inspection. Identical completed create
 requests replay their original response before version checks. An uncertain request
 cannot be retried as new Git work. Preserve partial folders, branches and metadata;
-reconciliation/cleanup controls are not yet available at this checkpoint.
+use explicit reconciliation to establish known outcomes; cleanup is not yet available.
 
 ## Inspect and save a candidate
 
@@ -100,9 +100,32 @@ delete permission. Current explicit denies override confirmation.
 The returned candidate is unreviewed. A later capture uses it as parent, preserving
 earlier candidates. An unchanged capture records no_change without another commit.
 Exact completed requests replay without running Git again. An interruption retains
-uncertainty and files; recovery controls remain unavailable at this checkpoint.
+uncertainty and files; use the reconciliation control described below.
 
 No builder, candidate acceptance, merge, push, deployment or OS sandbox is provided.
+
+## Reconcile an interruption
+
+Read show's mutation history and repository blockers. The recovery projection reports
+saved phase and cleanup availability; it does not itself prove that an effect finished.
+Create reconcile.json with a fresh operation_id, the current expected_state_version,
+and mutation_operation_id identifying the original interrupted operation.
+
+```powershell
+python -m duet.workspaces reconcile --session C:/duet-runs/session --input reconcile.json
+```
+
+Check result.reconciled and result.classification. Proven creation/capture completion
+is attached without Git writes. Unpublished objects may be retained with a known
+failed capture. Partial or conflicting files, missing process proof and incomplete
+index synchronization remain blocked. Nothing is force-cleaned or retried. Read-only
+recovery is allowed with stale plan/source authority when current read permission and
+the controlled Git/ownership checks still hold. It never authorizes another build.
+
+Identical reconciliation requests replay the saved result. To inspect changed evidence
+later, use a new operation ID and current version. A terminal session outcome can be
+proven while the repository marker still needs finalization after a save failure;
+show remains the place to check current repository blockers.
 
 ## Planned offline demo after implementation
 

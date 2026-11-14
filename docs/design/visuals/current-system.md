@@ -238,5 +238,33 @@ The task index lock coordinates cooperative Git writers. These checks do not fre
 an arbitrary outside process or promise an atomic filesystem snapshot. An identical
 completed request replays saved metadata; uncertainty never authorizes another write.
 
+## D15: Reconcile Proven Effects Without Repeating Them
+
+Implemented recovery checkpoint, 2026-11-14. No cleanup or real-agent retry is shown.
+
+```mermaid
+flowchart TD
+    REQUEST["New reconciliation ID names the original mutation"] --> OWN["Own repository, root and workspace"]
+    OWN --> INTENT["Match immutable intent and originating session receipt"]
+    INTENT --> PROOF{"Matching stopped-process proof?"}
+    PROOF -->|Missing or conflicting| KEEP["Retain files, history and repository exclusion"]
+    PROOF -->|Yes| OBSERVE["Read actual owned registration, ref, index and candidate bytes"]
+    OBSERVE --> RESULT{"Known outcome?"}
+    RESULT -->|Complete creation or synchronized candidate| ATTACH["Attach exact result once"]
+    RESULT -->|Old ref and unchanged parent index| UNPUBLISHED["Record failed unpublished capture; retain objects and edits"]
+    RESULT -->|Partial, changed or unsynchronized| KEEP
+    RESULT -->|Session already terminal| PRESERVE["Preserve original result and newer candidate history"]
+    ATTACH --> SAVE["Save session result before terminal repository receipt"]
+    UNPUBLISHED --> SAVE
+    PRESERVE --> SAVE
+    SAVE --> REPLAY["Replay the saved reconciliation result on identical requests"]
+    KEEP --> REPLAY
+```
+
+No-change capture needs no process proof when both stores establish that no process
+started. A second metadata-save failure may retain a pending repository marker;
+saved replay is historical, so use show and a new reconciliation to check it again.
+Missing PID or released OS locks never establish cleanup. No Git write is retried.
+
 [Next: target project-building system](target-system.md) |
 [Interaction wireframes](wireframes.md) | [Visual guide](README.md)

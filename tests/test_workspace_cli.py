@@ -61,6 +61,11 @@ class WorkspaceCLITests(unittest.TestCase):
         self.assertEqual(code, 0, candidate)
         self.assertEqual(candidate['result']['review_status'], 'unreviewed')
         self.assertEqual(self.invoke('capture', capture), (0, candidate))
+        reconciliation = self.request(mutation_operation_id='cli-capture')
+        code, recovered = self.invoke('reconcile', reconciliation)
+        self.assertEqual(code, 0, recovered)
+        self.assertEqual(recovered['result']['classification'], 'already_completed')
+        self.assertEqual(self.invoke('reconcile', reconciliation), (0, recovered))
         self.assertEqual((self.project / '.git/index').read_bytes(), self.original_index)
         self.assertEqual(self.planning._current()['usage'], self.original_usage)
 

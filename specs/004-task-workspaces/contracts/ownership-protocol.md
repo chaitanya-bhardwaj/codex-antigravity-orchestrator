@@ -116,6 +116,12 @@ identities; never delete unexpected entries to make a root reusable. Validate na
 structure without acquiring another repository's lock. Cap root slots at 1,024 and
 each slot record at 8 KiB; no automatic pruning.
 
+Originating-session reconciliation may inspect its own pending creator receipt only
+after matching the immutable intent and conclusive cleanup evidence. This permits
+read-only proof of already established resources; it never grants root reuse, a new
+Git write or a repair. New create/capture operations still require terminal creator
+proof. Missing or conflicting evidence retains the repository-wide exclusion.
+
 ## Workspace slot proof
 
 .duet-ownership/<workspace_id>.json contains version=1, root_id, header_digest,

@@ -17,7 +17,7 @@ def main():
     try:
         parser = Parser(description='Duet task workspaces; builders and integration unavailable')
         parser.add_argument('command', choices=('show', 'preview-create', 'create',
-            'inspect', 'preview-capture', 'capture'))
+            'inspect', 'preview-capture', 'capture', 'reconcile'))
         parser.add_argument('--session', required=True)
         parser.add_argument('--input')
         args = parser.parse_args()
@@ -29,7 +29,8 @@ def main():
         else:
             request = read_json(args.input, 256 * 1024)
             controls = {'preview-create': service.preview_create, 'create': service.create,
-                'inspect': service.inspect, 'preview-capture': service.preview_capture, 'capture': service.capture}
+                'inspect': service.inspect, 'preview-capture': service.preview_capture, 'capture': service.capture,
+                'reconcile': service.reconcile}
             result = controls[args.command](request)
         print(json.dumps(result, ensure_ascii=True, allow_nan=False))
         return 0

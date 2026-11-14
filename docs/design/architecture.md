@@ -91,7 +91,7 @@ checkpoint semantics until an explicit migration specification changes them.
 
 ## Implemented Task Workspaces and Candidates
 
-WorkspaceService exposes preview-create, create, show, inspect, preview-capture and capture through python -m
+WorkspaceService exposes preview-create, create, show, inspect, preview-capture, capture and reconcile through python -m
 duet.workspaces. Previews bind current approval/settings, clean committed base,
 controlled Git profile, canonical root identity, scope and derived task path/ref.
 They allocate no repository control records. Confirmed creation upgrades the shared
@@ -116,10 +116,21 @@ create no commit; simulated execution refuses real workspace tasks.
 
 The starting working folder, index and branch are retained. Task copies separate
 files and revision identities; they do not provide OS isolation. Full
-reconciliation/removal, real builders, accepted commits, integration and expanded
+removal, real builders, accepted commits, integration and expanded
 MCP remain later work. The investigation MCP still exposes investigations only.
 See [workspace controls](../../specs/004-task-workspaces/quickstart.md) and the
 [current workflow diagram](visuals/current-system.md#d13-confirmed-task-workspace-creation).
+
+Reconciliation owns the same repository/root/workspace resources and observes Git
+through the controlled read-only profile, including exact commit headers and raw
+changed blobs. It verifies the immutable private intent, originating session and
+matching stopped-process artifact before finalizing metadata. Complete effects attach
+once; a terminal session/pending-receipt gap can finish bookkeeping without another
+Git write. Unpublished objects remain retained with a known failed capture; missing
+proof, partial files, unexpected tips and incomplete index sync remain excluded.
+Reconciliation has separate replayable history, preserves newer candidates and
+permits stale-plan inspection without renewing execution authority. Saved status
+lists shared pending receipt identities and cleanup availability.
 
 ## Dependency Policy
 

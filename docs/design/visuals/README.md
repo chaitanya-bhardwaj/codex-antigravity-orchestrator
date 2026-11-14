@@ -7,7 +7,7 @@ milestones. Remind the user to review and polish this guide at the final documen
 
 | Page | What it explains | Status |
 | --- | --- | --- |
-| [Current system](current-system.md) | D01-D04 investigation bootstrap; D11 shared state; D12 reservation/recovery; D13 workspace creation; D14 candidate capture | Implemented contracts; execution uses fixtures only; see platform validation |
+| [Current system](current-system.md) | D01-D04 investigation bootstrap; D11 shared state; D12 reservation/recovery; D13 workspace creation; D14 candidate capture; D15 evidence-based recovery | Implemented contracts; execution uses fixtures only; see platform validation |
 | [Target system](target-system.md) | D05 product architecture, D06 planning, D07 build/review, D08 parallel work, D09 recovery, D10 delivery order | Planned, based on accepted product direction |
 | [Interaction wireframes](wireframes.md) | W01 current demo, W02 intake, W03 permissions, W04 plan approval, W05 progress, W06 blocked task, W07 budget, W08 handoff | W01 illustrates current tools; W02-W08 are future concepts |
 
