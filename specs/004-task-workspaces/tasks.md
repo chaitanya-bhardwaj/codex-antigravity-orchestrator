@@ -2,8 +2,11 @@
 
 **Input**: [spec.md](spec.md), [plan.md](plan.md), [research.md](research.md),
 [data-model.md](data-model.md), [CLI contract](contracts/workspace-cli.md).
-**Status**: All four user stories, the offline demo and profile/capability coverage
-are implemented. Final native distribution verification and handoff review remain pending.
+**Status**: Runtime implementation and native verification complete at 3d13c54.
+All four native jobs passed 200 tests and the isolated installed-wheel demo in run
+43589001511. T039/T040's final documentation/visual pass is deferred to project end;
+essential API/run instructions are already current. Minor tracker updates are
+batched with the next substantial milestone rather than committed separately.
 **Tests**: Required by FR-018. Write the relevant regression/failure cases before
 their implementation; tests use only disposable repositories and deterministic edits.
 **Organization**: Shared setup/foundation, four user stories, final integrated proof.
@@ -92,10 +95,10 @@ owned copy and verify retained refs/candidates/history and original user work.
 
 - [X] T035 Implement the fixed actual-file offline demo in duet/workspaces/fixtures.py and its bootstrap in duet/workspaces/__main__.py: exactly operation_id/destination, no --session/expected version, fresh sibling source/session/work-root, disposable initial commit, deterministic approved run, two workspaces, exact unreviewed candidate and conservative cleanup; report actual_git=true, simulated_lead=true and agent_calls=0. (FR-012/016/018; SC-001..005)
 - [X] T036 Add installed-interface/demo negative tests in tests/test_workspace_cli.py for unknown commands/settings/executables, existing/partial output refusal, bootstrap version sequence, original/index/ref preservation, quota/diagnostic boundaries and zero real-agent/remote operations. (FR-003/005/012/016/018; SC-001..006)
-- [ ] T037 Run targeted/full offline suites, then build/install the wheel and run help/demo without optional MCP or runtime Spec Kit; record actual passes/failures/skips and filesystem limitations in docs/validation.md. Preserve existing investigation and planning/execution regressions. (FR-017/018; SC-006)
-- [ ] T038 Run the existing native Windows/Linux Python 3.11/3.13 matrix in .github/workflows/tests.yml, adapting Git-capability setup only if needed and never converting unsupported feature proof into silent passing skips; record actual Git versions, native results and meaningful skips in docs/validation.md. (FR-016/018; SC-006) Record profile/capability test evidence for the exact tables, including root initialization and repository-wide uncertainty under native processes.
-- [ ] T039 Replace proposed examples with tested requests/commands in specs/004-task-workspaces/quickstart.md and specs/004-task-workspaces/contracts/workspace-cli.md, update docs/README.md and docs/delivery-roadmap.md, and map every FR/SC to measured evidence in docs/validation.md while keeping real builder/reviewer/integration unavailable. (FR-008/012/018; SC-003/005/006)
-- [ ] T040 Update changed implemented architecture in docs/design/architecture.md and docs/design/visuals/current-system.md at the workspace milestone; retain planned labels for future build/review/runtime/MCP, avoid routine wireframe redraws, and keep the final visual-polish reminder in docs/delivery-roadmap.md. (FR-018; inspectable handoff)
+- [X] T037 Run targeted/full offline suites, then build/install the wheel and run help/demo without optional MCP or runtime Spec Kit; record actual passes/failures/skips and filesystem limitations in docs/validation.md. Preserve existing investigation and planning/execution regressions. (FR-017/018; SC-006)
+- [X] T038 Run the existing native Windows/Linux Python 3.11/3.13 matrix in .github/workflows/tests.yml, adapting Git-capability setup only if needed and never converting unsupported feature proof into silent passing skips; record actual Git versions, native results and meaningful skips in docs/validation.md. (FR-016/018; SC-006) Record profile/capability test evidence for the exact tables, including root initialization and repository-wide uncertainty under native processes.
+- [ ] T039 [DEFERRED TO FINAL PROJECT DOCUMENTATION PASS] Replace proposed examples with tested requests/commands in specs/004-task-workspaces/quickstart.md and specs/004-task-workspaces/contracts/workspace-cli.md, update docs/README.md and docs/delivery-roadmap.md, and map every FR/SC to measured evidence in docs/validation.md while keeping real builder/reviewer/integration unavailable. (FR-008/012/018; SC-003/005/006)
+- [ ] T040 [DEFERRED TO FINAL PROJECT VISUAL PASS] Update changed implemented architecture in docs/design/architecture.md and docs/design/visuals/current-system.md at the workspace milestone; retain planned labels for future build/review/runtime/MCP, avoid routine wireframe redraws, and keep the final visual-polish reminder in docs/delivery-roadmap.md. (FR-018; inspectable handoff)
 
 ## Dependencies and Execution Order
 
