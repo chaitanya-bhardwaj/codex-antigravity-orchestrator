@@ -7,7 +7,10 @@ Implemented foundation only: schema-4 storage envelope/migration and the shared
 planning/fixture/build-step ledger (T001-T003). Populated build records are refused
 until lifecycle validation is implemented. The current targeted check is
 `python -B -m unittest discover -s tests -p test_build_state.py -v` from the checkout;
-no build CLI/demo or live-agent capability is available yet.
+no build CLI/demo or live-agent capability is available yet. T004 also implements
+the closed registry and credential-free Codex protocol probe; its offline tests
+run with `python -B -m unittest discover -s tests -p test_build_adapters.py -v`.
+This does not enable a live reviewer or verified Antigravity builder.
 
 ## Prerequisites and execution policies
 

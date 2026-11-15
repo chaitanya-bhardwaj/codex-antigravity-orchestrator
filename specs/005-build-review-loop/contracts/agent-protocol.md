@@ -4,6 +4,30 @@ Proposed schema 1; not the investigation reply schema. Local transport/launch is
 trusted built-in adapter, never loaded from request JSON. No live profile is
 available merely because this contract exists.
 
+## Implemented capability boundary (T004)
+
+`duet.builds.adapters.CapabilityRegistry` supplies a credential-free Codex loopback
+probe for review/escalation. It binds the selected model/effort, exact strict output
+schema, command assets, profile/runner code and native cleanup evidence. Probe
+processes share a 40-second deadline and cannot access an account through inherited
+provider keys, proxy or agent configuration environment variables. The installed
+CLI and OS user remain trusted; this is not OS isolation.
+
+Proofs are immutable observations issued to one in-memory registry. Revalidation
+rechecks the executable selection and content identities. Serialized descriptions,
+copied proof objects, another registry's proof and changed settings/controls are
+refused. Saved diagnostics are private evidence, not permission to dispatch work.
+There is no executor import or registration from JSON.
+
+The gate currently reports dispatch_available=false for every role. Codex supports
+the offline protocol probe; a real review adapter is still T019. Antigravity refuses
+before command resolution or process launch until T031 establishes a verified
+profile. A refusal is not evidence that Antigravity can never be supported.
+
+`duet.builds.protocol.response_schema()` defines the wire shape below. Runtime
+cross-field, scope, quota and criterion validation remain separate later work;
+the schema itself grants no file/check or acceptance authority.
+
 ## Capability identity and request
 
 Capability proof binds adapter/profile version, executable/launch asset hashes,

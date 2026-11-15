@@ -58,7 +58,7 @@ Implementation order differs from document numbering. MCP bootstrap 002 comes fi
 2. [001 intake/planning specification](../specs/001-project-planning/spec.md)
 3. [003 execution contracts specification](../specs/003-execution-contracts/spec.md), [technical plan](../specs/003-execution-contracts/plan.md) and [offline demo](../specs/003-execution-contracts/quickstart.md); execution uses deterministic fixtures only
 4. [004 isolated task workspaces specification](../specs/004-task-workspaces/spec.md), [technical plan](../specs/004-task-workspaces/plan.md) and [workspace guide](../specs/004-task-workspaces/quickstart.md); all workspace controls and offline demo implemented; see validation for platform proof
-5. [005 build/review/correction specification](../specs/005-build-review-loop/spec.md), [plan](../specs/005-build-review-loop/plan.md) and [tasks](../specs/005-build-review-loop/tasks.md); storage migration and shared-budget foundation implemented; populated build records and live dispatch remain unavailable
+5. [005 build/review/correction specification](../specs/005-build-review-loop/spec.md), [plan](../specs/005-build-review-loop/plan.md) and [tasks](../specs/005-build-review-loop/tasks.md); storage/shared budgets and the offline capability gate implemented; populated build records and live dispatch remain unavailable
 
 Feature plans are proposed engineering designs. Only the constitution and explicit
 product decisions are ratified; writing a design does not make it a shipped feature.

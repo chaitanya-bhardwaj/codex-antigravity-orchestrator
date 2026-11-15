@@ -2,7 +2,8 @@
 
 **Branch**: `main` | **Date**: 2026-11-15 | **Spec**: [spec.md](spec.md)
 **Status**: Implementation started. Storage-envelope migration and shared accounting
-are implemented (T001-T003); remaining lifecycle/capability controls are planned.
+and the closed offline capability registry are implemented (T001-T004); remaining
+lifecycle controls and live adapters are planned.
 
 ## Summary
 
@@ -68,6 +69,7 @@ contracts/build-cli.md, contracts/agent-protocol.md, quickstart.md, tasks.md.
 - `duet/builds/models.py`: schema validation, records, limits and transitions.
 - `duet/builds/service.py`: loop setup, stepping, gates and ownership orchestration.
 - `duet/builds/adapters.py`: closed built-in registry and capability contracts.
+- `duet/builds/protocol.py`: shared structured build/review output schema.
 - `duet/builds/codex.py`, `duet/builds/antigravity.py`: verified tool-free adapters;
   Antigravity unavailable unless a supported launch profile passes its gate.
 - `duet/builds/context.py`: exact retained source/review context and scoped reads.
