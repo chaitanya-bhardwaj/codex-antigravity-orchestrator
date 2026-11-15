@@ -6,6 +6,11 @@ parallel builders and a reconnectable service are later milestones. Native Windo
 SDK and Codex host checks passed; native Windows/Linux CI also passed. See
 [validation](../validation.md) for exact evidence and limitations.
 
+Delivery target: installable package plus expanded project-building MCP controls,
+with no standalone app. The checkout commands below are the current development
+setup, not published-package installation instructions. A verified installed
+build/review journey is still required by the [release gates](../delivery-roadmap.md).
+
 ## Install Once Per Checkout
 
 Open a terminal in the Duet repository. Python 3.11+ is required. In PowerShell:

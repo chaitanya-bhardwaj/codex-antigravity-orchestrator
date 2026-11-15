@@ -57,9 +57,11 @@ applicable guides together. Check relative links, duplicate IDs, placeholder tex
 command status labels and required third-party notices. Future generated-site checks
 will add rendering/accessibility and versioned publishing validation.
 
-Update architecture/workflow diagrams in the [visual guide](../design/visuals/README.md)
-at major milestones when system behavior changes. Revisit a wireframe before
-implementing its user interaction. Avoid redrawing visuals for routine small changes.
-Remind the user at the final documentation stage to review and polish all visuals
-against implemented behavior. Commit Excalidraw sources and matching SVG exports
-together, distinguish implemented behavior from planned concepts and validate rendering.
+Current release work targets an installable package and MCP server, not an app or
+frontend. Follow the [release gates](../delivery-roadmap.md); resolve agent capability
+blockers before building further dependent infrastructure. Preserve backlog explicitly.
+
+Defer diagrams, wireframes and presentation polish until final documentation review.
+Review useful visuals against shipped behavior then; a website is not a release gate.
+When editing Excalidraw later, keep sources and SVG exports together and distinguish
+implemented behavior from planned concepts.

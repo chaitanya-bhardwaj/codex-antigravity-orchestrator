@@ -3,6 +3,11 @@
 Status: proposed validation scenarios. The build CLI is not implemented; do not
 present the commands below as currently available or as completed evidence.
 
+Release scope: package and local MCP server, no app/frontend. Required builder
+capability research comes before further dependent implementation; it must not
+invoke a model account without separate approval. See the
+[release gates](../../docs/delivery-roadmap.md). This scope update does not run a demo.
+
 Implemented foundation only: schema-4 storage envelope/migration and the shared
 planning/fixture/build-step ledger (T001-T003). Prepared loop/effect records and
 their repository ownership journal are implemented internally; agent steps,

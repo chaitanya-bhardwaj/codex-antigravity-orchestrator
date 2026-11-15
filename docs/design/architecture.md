@@ -4,6 +4,12 @@ Proposed architecture, 2026-11-11. Current source evidence is documented in
 [the prototype audit](../prototype-audit.md). This page describes delivery boundaries
 and candidate implementation choices, not implemented services.
 
+Scope amendment, 2026-11-15: deliver a package and local MCP server, with no
+standalone app/frontend. The first working release uses serial execution;
+parallel workers and detached runtime are backlog. The older target lifecycle and
+diagram below include that broader vision, not release requirements. Follow the
+[current gates](../delivery-roadmap.md). Do not redesign visuals during implementation.
+
 For the implemented MCP bootstrap, see the
 [current-system diagrams](visuals/current-system.md). The
 [visual guide](visuals/README.md) separately maps the planned product and user flows.

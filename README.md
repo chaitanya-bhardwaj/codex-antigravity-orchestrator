@@ -7,6 +7,14 @@ permission at every transition. It does not use `criu-agy`.
 
 ## Status
 
+Delivery target: an installable Python package and local MCP server for bounded
+project building, with Codex planning/review and Antigravity implementation. No
+standalone app or frontend is planned. Repository guides are required; a separate
+docs website is optional. See the [release gates](docs/delivery-roadmap.md).
+The package is configured locally but is not yet published. The MCP server currently
+exposes investigations only; the actual build/review/correction loop and its MCP
+controls remain unfinished. Installation alone does not establish build capability.
+
 The documentation baseline for the general-purpose Duet product is in the
 [documentation hub](docs/README.md). It includes the [PRD](docs/product/prd.md),
 [architecture](docs/design/architecture.md), [roadmap](docs/delivery-roadmap.md)

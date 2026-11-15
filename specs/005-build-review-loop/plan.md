@@ -1,9 +1,11 @@
 # Implementation Plan: Build, Review and Correct a Task
 
 **Branch**: `main` | **Date**: 2026-11-15 | **Spec**: [spec.md](spec.md)
-**Status**: Implementation started. Storage-envelope migration and shared accounting
-and the closed offline capability registry are implemented (T001-T004); remaining
-lifecycle controls and live adapters are planned.
+**Status**: T001-T006 implemented, with partial T007 loop/effect validators;
+advanced lifecycle controls and live adapters are unfinished. Release scope amended
+2026-11-15: installable package plus MCP server, no app/frontend. T031 feasibility
+research precedes further dependent infrastructure; see the
+[current release gates](../../docs/delivery-roadmap.md).
 
 ## Summary
 

@@ -6,6 +6,11 @@
 **Status**: Implementation started; T001-T006 completed (6/32). Internal loop preparation and the durable ownership journal are implemented alongside the closed registry/offline capability probe. T007 has strict loop/effect-intent validators only; advanced lifecycle records, Antigravity verification and real dispatch remain unavailable.
 **Tests**: Required by FR-018. Add meaningful failure/regression tests before their
 corresponding behavior. Fixtures must use disposable repos and no live accounts.
+**Delivery amendment (2026-11-15)**: Package plus MCP server, no app/frontend.
+Bring T031's credential-free feasibility research forward before expanding T007+
+dependent infrastructure. This is not a live-call allowance or completed capability.
+Record unsupported controls as a blocker and review the design before proceeding.
+Keep existing safety contracts and task IDs; do not silently widen tools/roles.
 **Organization**: Setup, shared foundation, independently testable user stories,
 then native/distribution/live proof. All paths below are repository-relative.
 
@@ -81,8 +86,9 @@ waiting. Recovery is additive proof, not a permission bypass or repair engine.
 Setup -> foundation -> US1 -> US2 -> US3 -> offline distribution/native proof.
 US2 can exercise independent captured fixtures, but full correction combines US1.
 US3's recovery tests extend intent/exclusion foundations already required in T005;
-do not enable an unjournaled mutation until later. T031 capability research may
-occur early; live enablement depends on its evidence. T032 requires T031, offline
+do not enable an unjournaled mutation until later. T031 capability research must
+precede further dependent infrastructure under the revised release gate; live
+enablement depends on its evidence. T032 requires T031, offline
 success and separate actual user authority. Never treat an unavailable profile as
 completion of T031/T032.
 
@@ -95,10 +101,12 @@ potential work divisions, not instructions to launch extra agents or model calls
 
 ## Implementation Strategy
 
-First milestone: compatible state/accounting and explicit unavailable-adapter
-behavior. Next: actual bounded file proposals/capture. Next: checks/review/
+Completed foundation: compatible state/accounting, capability registry, prepared
+loops and journaled ownership. Next: establish Antigravity feasibility under T031
+before further dependent infrastructure; a blocked interface requires a reviewed
+design decision. Then actual bounded file proposals/capture and checks/review/
 correction/acceptance. Next: recovery/CLI/demo/native distribution. Then verified
-live adapter and authorized proof. Group related code/tests/essential instructions
+authorized live proof once the verified adapter is integrated. Group related code/tests/essential instructions
 into coherent verified commits; no per-task commit requirement. No diagram or
 website work is needed for this feature's runtime checkpoints.
 

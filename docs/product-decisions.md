@@ -1,8 +1,36 @@
 # Duet product decisions
 
-Recorded 2026-11-11 from the user's decisions in the planning conversation.
+Recorded 2026-11-11; release scope revised 2026-11-15.
 This is the planning input for Spec Kit, not a finalized specification or a claim
 that the planned features have been implemented.
+
+## Current delivery target (2026-11-15)
+
+Deliver Duet as an installable package and local MCP server. No standalone app,
+dashboard or frontend is planned for this delivery. A dedicated documentation
+website is optional backlog; repository installation, usage and troubleshooting
+guides are required. This decision supersedes earlier app-later and mandatory
+final-stage website wording.
+
+The first usable release must demonstrate actual scoped building, Codex review,
+correction, accepted local results and MCP control using the same core. A published
+package containing only fixtures or the existing investigation wrapper does not
+meet that goal. Retain approvals, budgets, safe recovery and truthful limitations.
+Use the existing Python package configuration; no JavaScript rewrite or npm
+requirement. Validate installation outside the checkout before registry publication.
+
+Prioritize a serial end-to-end workflow and the necessary accepted-base integration
+and whole-project checks. Earlier parallel-worker, detached-runtime, advanced undo
+and Claude-lead requirements remain recorded as backlog, not first-release gates.
+They are not implemented or silently removed. Continue independent eligible work
+serially when another task waits, without bypassing unresolved repository effects.
+The [roadmap](delivery-roadmap.md) defines the release gates and explicit limits.
+
+Before expanding the remaining build engine, investigate the actual Antigravity
+launch/control interface without account calls. If required controls cannot be
+proven, record the blocker and review alternatives before dependent work. Do not
+silently change builders, billing or isolation claims. Live verification still
+requires separate model/effort/scope/budget approval.
 
 ## Product goal
 
@@ -22,7 +50,7 @@ This is a goal to measure, not an established performance claim.
 
 - One orchestration core owns the durable build and review workflow.
 - After the investigation MCP bootstrap, prioritize a working project-building
-  prototype, then complete expanded MCP access. A standalone application comes later.
+  prototype, then complete expanded MCP access and installable distribution. No app.
 - An MCP server exposes that core to Codex initially, with Claude Code support later.
 - Delivery starts with a thin MCP wrapper over the existing investigation workflow,
   before implementing the project-building planning engine. Document 002 covers this
@@ -37,8 +65,8 @@ This is a goal to measure, not an established performance claim.
   separate approval of the resulting build plan and execution settings.
 - For a project without Git, offer local initialization after explaining and obtaining
   explicit setup confirmation. No GitHub repository is needed for local operation.
-- Runs can operate independently of the initiating chat through the orchestrator.
-- Closing the chat leaves approved work running within its limits. Wait for input
+- Detached execution is backlog, not a first-release promise.
+- In that later runtime, closing the chat leaves approved work running within its limits. Wait for input
   when required, continuing independent tasks where possible. Users can reconnect.
 - Completion requires a final whole-project check against approved requirements.
   If required work remains blocked, report the project as incomplete, explain the
@@ -76,14 +104,11 @@ This is a goal to measure, not an established performance claim.
 - Plan a dedicated documentation website covering concepts, setup, usage, reference,
   troubleshooting and contribution. Keep its Markdown content in this repository
   and distinguish current capabilities from unreleased planned behaviour.
-- The docs website is low priority and belongs to the final project stage. Its
-  current checkpoint is repository Markdown plus a content/site plan; no site is built.
-- Update architecture/workflow diagrams at major milestones when system behavior
-  changes. Revisit wireframes before implementing the corresponding user interaction;
-  avoid repeated updates for small changes. Remind the user to review and polish all
-  visuals at the final documentation stage. Use Mermaid for system/workflow diagrams
-  and Excalidraw sources with matching SVG previews for wireframes, distinguishing
-  current and planned behavior.
+- The docs website is optional backlog; no site is required for package/MCP release.
+  Repository Markdown is the required documentation surface.
+- Defer diagram/wireframe updates and presentation polish to final documentation
+  review. Keep existing sources as historical concepts; they do not require an app.
+  Review only useful visuals against shipped behavior before release.
 - Setup uses a step-by-step checklist, clear explanations and a final summary of
   permissions, budgets and selected settings before execution.
 - If a configured alternative lead is available, all-approved mode may switch to

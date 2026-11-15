@@ -1,7 +1,10 @@
 # Product Requirement Traceability
 
 Baseline product IDs come from [PRD](prd.md). A feature being assigned here does not
-mean it is implemented. The milestone numbers refer to the delivery roadmap.
+mean it is implemented. Original milestone numbers below refer to the historical
+roadmap. The [current package/MCP release gates](../delivery-roadmap.md) supersede
+that delivery order: P09/P13/P19 are backlog; P11 advanced undo is backlog; P20
+requires repository docs only. P21/P22 capture distribution and expanded MCP.
 
 | Product ID | Feature/design owner | Proposed verification |
 | --- | --- | --- |
@@ -24,9 +27,11 @@ mean it is implemented. The milestone numbers refer to the delivery roadmap.
 | P17 | permissions reference, RFC-003 | Merge/push/deploy denied or explicitly scoped cases |
 | P18 | test strategy; milestone 009 | Fresh-user sample and native platform runs |
 | P19 | agent contracts; later Claude milestone | Confirmed/automatic mode-dependent supported fallback |
-| P20 | documentation-site.md | Link/status/example checks, later rendered-site validation |
+| P20 | repository guides; optional documentation-site.md | Link/status/example checks; rendered site is not a release gate |
+| P21 | current roadmap gate E; pyproject.toml | Fresh installed CLI/MCP journey outside checkout, artifact/notices and authorized versioned publication |
+| P22 | current roadmap gate D; shared planning/build core | Installed MCP plan/approve/build/inspect/decide/stop/continue/report journey, replay and authority checks |
 
 Future RFC owners must become clarified feature specifications before implementation.
-Detailed tasks currently exist for the MCP bootstrap only; planning has a proposed
-design. Later runtime details remain honestly open rather than filled with invented
+Detailed tasks exist through spec005; later runtime/release contracts remain open.
+Their details remain honestly open rather than filled with invented
 requirements. The verification matrix proposes 43 cross-cutting failure scenarios.

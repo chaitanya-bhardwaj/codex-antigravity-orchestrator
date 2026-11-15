@@ -2,9 +2,16 @@
 
 **Feature Branch**: `main` (feature directory is independent of branch)
 **Created**: 2026-11-15
-**Status**: Draft for review; no runtime capability claimed
+**Status**: Implementation in progress; T001-T006 complete, no real build/review dispatch
 **Input**: Connect Antigravity building and Codex review, corrections and exact
 local task acceptance within existing permissions, workspace safety and budgets.
+
+**Delivery scope amendment (2026-11-15)**: This feature supports the package/MCP
+release, with no standalone app/frontend. Its serial task-loop scope and safety
+requirements remain intact. Prove the Antigravity capability contract before
+expanding dependent infrastructure; missing proof requires a reviewed design
+decision, not silent fallback. Full project integration and expanded MCP remain
+separate release gates, not capabilities conferred by finishing this feature.
 
 ## User Scenarios & Testing *(mandatory)*
 

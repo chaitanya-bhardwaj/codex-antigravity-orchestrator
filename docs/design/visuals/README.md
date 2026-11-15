@@ -1,9 +1,10 @@
 # Duet Visual Guide
 
-These Mermaid diagrams and editable Excalidraw wireframes explain Duet. Update system
-diagrams at major milestones and revisit wireframes before implementing their user
-interactions. Avoid routine redrawing after small edits; visuals may lag between
-milestones. Remind the user to review and polish this guide at the final documentation stage.
+These Mermaid diagrams and editable Excalidraw wireframes retain existing Duet
+concepts. All visual updates are deferred until final documentation review.
+The current delivery target is a package and MCP server, with no standalone app.
+Broader target diagrams are backlog concepts, not release requirements. Review
+only useful visuals against shipped behavior at release; do not redraw routinely.
 
 | Page | What it explains | Status |
 | --- | --- | --- |
@@ -21,8 +22,7 @@ represent possible chat responses or terminal panels, not shipped clickable widg
 - Every diagram has a stable ID and an explicit current/planned label.
 - Current diagrams describe source behavior. Planned diagrams describe accepted
   requirements; open engineering decisions stay open in the linked specifications.
-- Update diagrams at major system milestones and wireframes before the relevant
-  interaction work, then perform a final review. Move a planned label only with evidence.
+- Defer diagram/wireframe work until final review. Move a planned label only with evidence.
 - Keep credentials, machine-specific paths, personal preferences and real run logs out.
 - Review diagrams for readability and links before committing. A rendered diagram
   does not establish implementation or test coverage.

@@ -3,6 +3,12 @@
 Documentation baseline, 2026-11-11. This distinguishes observed tests from proposed
 coverage. Detailed future scenarios are in [the verification matrix](verification-scenarios.md).
 
+Release scope amendment, 2026-11-15: validate the serial package/MCP workflow before
+optional parallel/detached capabilities. Required proof includes real file edits,
+review/correction, accepted-base integration, installed MCP control and fresh package
+installation outside the source checkout. Keep deterministic tests and separately
+authorized live checks distinct. No frontend/site testing is a current release gate.
+
 ## Observed Baseline
 
 The imported native Windows Python 3.14 offline run executed 33 tests: 31 passed,

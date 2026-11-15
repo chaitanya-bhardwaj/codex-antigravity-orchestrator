@@ -3,6 +3,11 @@
 Proposed full-product contract. Detailed state formats are specified per feature.
 Current checkpoint safeguards are described in the prototype audit.
 
+For the current package/MCP release, safe stopping, durable recovery and explicit
+continuation are required; detached execution and advanced undo remain backlog.
+The full-runtime disconnect row below is a later contract, not a current guarantee.
+Specify and test actual build-MCP disconnect behavior before enabling it.
+
 | Event | Required behaviour | Work that may continue |
 | --- | --- | --- |
 | Basic-mode permission request | Save pending action and ask; no action before approval | Independent authorized tasks |

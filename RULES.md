@@ -10,6 +10,10 @@ is not required to run Duet.
 - Work in this existing orchestrator repository. Preserve the separate LFortran
   project and the legacy investigation behaviour unless a feature specifies change.
 - MCP bootstrap 002 precedes project planning 001 in implementation order.
+- Deliver an installable package and local MCP server; no standalone app/frontend.
+  Follow the current release gates, preserving earlier expanded features as backlog.
+- Prove required agent controls before expanding dependent implementation. Missing
+  capability is a blocker to resolve, not grounds for a silent role/billing change.
 - Reuse existing primitives where correct. Keep authority, evidence and model claims separate.
 - Paid calls, publishing and effects outside the agreed scope need actual session authority.
 - Verify lifecycle/permission changes with meaningful fixture and native-platform tests.

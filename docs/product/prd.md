@@ -1,7 +1,7 @@
 # Product Requirements: Duet
 
-Version 0.1, documentation baseline, 2026-11-11. Derived from the user's accepted
-decisions and constitution 1.0.1. This document consolidates product intent. Detailed
+Version 0.2, package/MCP delivery scope, 2026-11-15. Derived from the user's accepted
+decisions; this supersedes the 2026-11-11 delivery scope. This document consolidates product intent. Detailed
 implementation designs remain reviewable proposals. It does not assert release readiness.
 
 ## Problem and Users
@@ -23,17 +23,26 @@ uses Codex for planning and batch review, integrates accepted local changes and
 checks the whole result against the approved requirements. It reports unfinished
 work honestly and preserves progress. Claude Code is a later alternative lead.
 
+Deliver this through an installable package and local MCP server, using the coding
+client and saved reports as the interface. No standalone app/frontend is required.
+The first usable release is serial; parallel workers, detached execution, advanced
+undo and Claude lead stay in backlog. Repository docs are required; a dedicated
+website is optional. Existing fixtures and packaging metadata do not prove the
+real end-to-end product works.
+
 ## Delivery Stages
 
 1. Existing prototype remains a bounded investigation CLI.
 2. First new delivery is local MCP control of that prototype. One investigation
    runs at once, and disconnect stops it safely. Use simulated agents for acceptance.
 3. Add embedded adapted planning, two confirmations and mutable plan revisions.
-4. Add write-capable task execution, review, workspaces, independent runtime and
-   efficient parallel workers. MCP uses the same saved core state.
-5. Add whole-project verification, packaging, measured evaluation and later Claude lead.
+4. Establish the real builder interface, then complete serial task execution,
+   review/correction, accepted-base integration and whole-project checks.
+5. Expose that shared workflow through MCP; verify installation, setup, samples and
+   publish a versioned package. Keep usage claims tied to actual measurements.
+6. Parallel workers, detached runtime, advanced undo and Claude lead are backlog.
 
-These are sequencing boundaries; later capabilities remain accepted product scope.
+The [release gates](../delivery-roadmap.md) distinguish this release from backlog.
 
 ## Product Requirements
 
@@ -47,18 +56,20 @@ These are sequencing boundaries; later capabilities remain accepted product scop
 | P06 | Codex leads initially; Antigravity implements; review actual diffs/tests in related batches | Must |
 | P07 | Lead resolves disagreements; three rejected attempts trigger mode-dependent bounded recovery | Must |
 | P08 | Continue genuinely independent tasks while a task awaits input or remains blocked | Must |
-| P09 | Lead selects useful parallel workers within dependencies, resource and budget constraints | Must, full product |
+| P09 | Lead selects useful parallel workers within dependencies, resource and budget constraints | Backlog beyond serial release |
 | P10 | Separate local worktrees/branches and automatic commits for accepted work | Must, full product |
-| P11 | Pause/resume/undo preserve accepted progress and protect user changes | Must, full product |
+| P11 | Safe stopping and explicit continuation preserve progress/user changes; advanced undo needs its own reviewed contract | Must for safe continuation; advanced undo backlog |
 | P12 | Per-agent call allowances, available token/time reporting and explicit unknown usage | Must |
-| P13 | Independent execution survives chat close in the full product; reconnect exposes saved state | Must, later stage |
+| P13 | Independent execution survives chat close; reconnect exposes saved state | Backlog; first release must document stop/disconnect limits |
 | P14 | Requirement changes update the plan and need reapproval before affected work proceeds | Must |
 | P15 | Completion checks the integrated project; required blocked/unverified work remains incomplete | Must |
 | P16 | Handoff contains code, setup/run instructions, checks, usage and unfinished work | Must |
 | P17 | Accepted changes stay on project branch until merge approval/preapproval; publishing is optional and scoped | Must |
 | P18 | Setup checks, a sample project and separately verified Windows/Linux operation | Must |
 | P19 | Claude Code can replace Codex later; permission-dependent fallback preserves run context | Later |
-| P20 | Maintain repository docs now; build the versioned searchable website in the final stage | Must, final-stage website |
+| P20 | Maintain installation, usage and troubleshooting docs in the repository; dedicated site optional | Must for Markdown; website backlog |
+| P21 | Install and run the published package/MCP server without a source checkout or local development tooling | Must, package/MCP release |
+| P22 | MCP exposes approved planning/build/review/decision/progress/recovery/report controls through the same core as the CLI | Must, package/MCP release; not supplied by investigation bootstrap alone |
 
 ## Nonfunctional Requirements
 
@@ -76,20 +87,23 @@ These are sequencing boundaries; later capabilities remain accepted product scop
 
 ## Completion and Success Measures
 
-The first MCP release must complete the deterministic start/status/report/cancel
+The implemented MCP bootstrap must complete the deterministic start/status/report/cancel
 journey on both target platforms, reject unknown IDs and duplicate starts, and
 clean up owned fixture descendants on cancellation/disconnect.
 
-For the full product, require a reproducible small-project build and existing-project
+For the package/MCP release, require a reproducible small-project build and existing-project
 feature addition against pre-agreed acceptance checks. Measure frontier and builder
 calls/tokens where available, total elapsed time, review corrections, interventions
 and verified outcomes. Compare matched Codex-only and Duet trials. No numeric saving
 or speedup claim is committed before baseline measurements.
+An offline demo is necessary verification, but does not substitute for separately
+authorized real builder/reviewer proof. A package can be published as a clearly
+labelled preview before then; that does not meet the working-release goal.
 
 ## Boundaries
 
 Initial local single-user operation is the design target. Remote multi-user hosting,
-a dashboard, automatic public issue posting, arbitrary unregistered shell execution
+a standalone app/frontend/dashboard, automatic public issue posting, arbitrary unregistered shell execution
 through the bootstrap MCP tools and macOS release claims are outside initial scope.
 Large-project autonomy and universal programming-language support are not established.
 

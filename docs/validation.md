@@ -1,5 +1,16 @@
 # Validation Checkpoint
 
+## Build Foundation: Native Matrix, 2026-11-15
+
+Commit 9e6a9d9 passed all four Windows/Linux Python 3.11/3.13 jobs in
+[run 43684833965](https://github.com/chaitanya-bhardwaj/codex-antigravity-orchestrator/actions/runs/43684833965),
+including their isolated installed-wheel workspace checks. This confirms the
+exercised preparation/ownership foundation and Windows cleanup regression fix.
+It does not prove actual general project building, live Antigravity controls,
+expanded project-building MCP or package registry publication. Spec005 remains
+6/32 tasks complete with partial T007. The later scope update changed docs only;
+these results belong to that implementation commit, not a new runtime test run.
+
 ## MCP Bootstrap: Native Windows, 2026-11-11
 
 Verified with native Windows 10.0.26300, Python 3.14.0 and the official MCP Python

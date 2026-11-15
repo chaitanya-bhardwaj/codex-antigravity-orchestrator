@@ -2,6 +2,11 @@
 
 Status: future design outline. Product requirements P15, P16, P17, P18.
 
+The current package/MCP release requires serial accepted-base integration and
+whole-project verification; it does not depend on implementing RFC-002's parallel
+or detached runtime. Versioned package installation and installed MCP checks are
+release gates. No app/frontend or dedicated docs website is required.
+
 ## Problem and Outcome
 
 Accepted isolated tasks can still fail together. Check the integrated revision against

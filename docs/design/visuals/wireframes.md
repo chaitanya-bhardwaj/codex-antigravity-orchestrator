@@ -1,5 +1,9 @@
 # Interaction Wireframes
 
+Retained concepts only. The 2026-11-15 delivery target is a package and MCP server,
+with no app/frontend. Review useful chat/report layouts at final documentation
+review; do not implement a dashboard or redraw these during runtime work.
+
 Low-fidelity information layouts for the coding chat and local setup. These are
 editable Excalidraw scenes with SVG previews, not an implemented dashboard or a
 commitment to a new desktop app. W01 illustrates the current MCP tools. W02-W08

@@ -9,10 +9,14 @@ If .duet-local/preferences.md exists, read it as private local guidance. Never s
 quote into shared documents or publish its contents. Keep shared instructions focused
 on repository behaviour and contribution standards.
 
-Update architecture/workflow diagrams at major milestones when system behavior changes.
-Revisit wireframes before implementing the relevant user interaction; avoid routine
-redrawing after small edits. Remind the user to review and polish all visuals at the
-final documentation stage. Existing visuals may lag implementation between milestones.
+Delivery target is an installable package and local MCP server, with no standalone
+app or frontend. Use docs/delivery-roadmap.md release gates. Prove the builder
+interface before expanding dependent infrastructure. Do not treat fixtures or
+package installation as proof that real project building works.
+
+Defer diagrams, wireframes and presentation polish to the final documentation stage.
+Existing visuals may lag implementation. Review useful visuals against shipped
+behavior at release; a docs website is optional and must not delay package/MCP work.
 
 ## Development Workflow
 

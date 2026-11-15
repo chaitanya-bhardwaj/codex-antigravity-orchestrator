@@ -1,5 +1,9 @@
 # Target System: Project Building
 
+Historical broad target: parallel/detached portions are backlog under the
+2026-11-15 package/MCP scope. No app/frontend is planned. Diagrams are retained
+without redrawing; the [current gates](../../delivery-roadmap.md) govern release.
+
 Planned concepts based on accepted requirements. These diagrams are not claims that
 Duet currently builds projects, runs independent of chat, or supports parallel
 builders. Detailed scheduler, permission and recovery contracts still need their

@@ -1,9 +1,73 @@
 # Duet Delivery Roadmap
 
-Drafted 2026-11-11 against constitution 1.0.1 and docs/product-decisions.md.
-This proposes implementation order. Milestones are not claims of working features.
-Specifications exist for planning (001) and MCP bootstrap (002). Later boundaries can change during
-clarification without losing accepted product requirements.
+Updated 2026-11-15 for the package/MCP delivery target in
+[accepted decisions](product-decisions.md). This section is the active delivery
+order and release checklist. The original broad roadmap below is historical;
+its optional stages do not all have to ship to release the package.
+
+## Current Target: Package and MCP Server
+
+Ship an installable Python distribution that exposes the same local orchestration
+core through CLI and MCP. No standalone app, dashboard or frontend. Repository
+guides suffice; a docs website and visual redesign are not release gates.
+
+Keep the first working release serial. Parallel workers, detached supervision,
+advanced undo and the Claude lead adapter remain recorded backlog. Safe stopping,
+durable state, explicit continuation and protection of user changes remain required.
+Document disconnect semantics rather than promising background execution.
+
+### Current evidence
+
+- 002 investigation MCP, 001 planning, 003 fixture execution contracts and 004
+  workspace runtime exist. They do not constitute a complete building product.
+- 005 has T001-T006 complete (6/32), with partial T007 validators. There is no
+  functioning general project builder/reviewer yet. Antigravity controls are unverified.
+- Commit 9e6a9d9 passed all four Windows/Linux Python 3.11/3.13 CI jobs, including
+  the installed-wheel workspace check: [run 43684833965](https://github.com/chaitanya-bhardwaj/codex-antigravity-orchestrator/actions/runs/43684833965).
+  This proves the exercised foundation, not live build support.
+- Python distribution metadata exists; the package has not been published.
+
+### Remaining delivery order
+
+| Gate | Work | Evidence needed before moving on |
+| --- | --- | --- |
+| A: Builder feasibility | Investigate the official Antigravity interface/control profile, bringing T031 research forward before further dependent infrastructure | Credential-free capability evidence or an exact blocker and reviewed design decision; no silent builder/billing change |
+| B: Serial build/review loop | Complete applicable 005 records, context, controlled edits, checks, correction, recovery and CLI | Actual file change, seeded rejection, correction and exact acceptance using deterministic agents; separately authorized real-agent journey before claiming working live support |
+| C: Small project completion | Materialize accepted code for dependent tasks, integrate serial results and verify the whole approved project | One small new project and one bounded existing-repo change; required gaps remain incomplete; preserve user code |
+| D: Expanded MCP | Expose planning/approval, building, status, decisions, stopping/continuation and reports through the shared core | Installed MCP client journey, stale/duplicate/error cases and documented disconnect/cleanup behavior; no separate state engine |
+| E: Package release | Setup diagnostics, command entry points, packaged samples/assets/notices, installation instructions and versioned distribution | Fresh install outside checkout, native Windows/Linux checks, installed MCP sample, clean release artifact and authorized registry publication |
+
+Gates C-E need bounded contracts/tasks before their runtime implementation. They
+must not pull in a GUI, parallel scheduler or detached daemon just to meet this
+release goal. Existing feature IDs remain stable; roadmap numbers are not new specs.
+
+### Release checklist
+
+- [ ] Required Antigravity controls and actual live build/review capability proven.
+- [ ] Serial build -> review -> correction -> acceptance works on real files.
+- [ ] Accepted dependencies and integrated project checks work on declared examples.
+- [ ] Permissions, approvals, reservations and uncertain recovery survive failure;
+      external effects and unavailable isolation are described honestly.
+- [ ] CLI and expanded MCP use the same saved state and are tested after installation.
+- [ ] Setup diagnoses missing agents/authentication/Git before a run; fixture demo
+      requires no model account and is clearly labelled simulated.
+- [ ] Versioned package installs without cloning the repo or installing Spec Kit;
+      required package data, license and third-party notices are included.
+- [ ] Installation, MCP configuration, supported project types, limits and recovery
+      instructions match the shipped artifact on verified platforms.
+- [ ] Package name/account and publication scope are confirmed before publishing;
+      no release credentials or private data enter the artifact.
+
+No release checkbox is satisfied by documentation alone. Live checks still require
+separate model/effort/scope/budget approval. Do not rewrite in JavaScript or add npm
+solely for distribution; use the existing Python package unless evidence warrants change.
+
+## Historical Roadmap (Superseded Release Order)
+
+The following 2026-11-11 outline retains earlier feature discussions and numbering
+for links/traceability. It does not override the current gates above. In particular,
+the old app-later/mandatory-site direction and parallel/detached release dependencies
+are superseded; their useful contracts remain backlog references.
 
 ## Revised First Delivery
 
@@ -20,8 +84,8 @@ prototype, simulated demo and Codex adapter with zero-tools preflight. One Windo
 live-account planning trial and native automated matrix passed. Document numbers reflect creation order;
 bootstrap implements delivery milestone 000 below.
 
-Current focus: prove the project-building prototype first, then complete expanded
-MCP access. Any standalone application comes later. The next end-to-end building
+Historical focus: prove the project-building prototype first, then expanded
+MCP access. The earlier app-later direction is now removed. The next end-to-end building
 proof must connect an approved task, an isolated builder change and lead review;
 the planning-state checkpoint alone does not demonstrate that loop.
 

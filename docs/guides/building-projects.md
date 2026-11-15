@@ -7,15 +7,17 @@ Codex planning now uses a zero-tools capability preflight before spending a conf
 agent call. One Windows real-account planning trial passed. No builder execution or MCP planning
 tools are included in this checkpoint.
 
-The sequence below describes the intended full-product experience.
+The sequence below describes the target package/MCP experience, not current
+runtime capability. No standalone app/frontend is planned. Installation/setup and
+MCP controls must work without a source checkout; those release steps are unfinished.
 
 1. Give Duet a brief and project folder. Initial examples are Python CLI tools and
    small web apps, including bounded changes to existing projects.
 2. Review scope, agent models/efforts and call allowances before planning calls.
 3. Answer consequential questions; inspect requirements, tasks and completion checks.
 4. Choose effective permissions and approve the current plan in either mode.
-5. Duet assigns related tasks to Antigravity builders in separate worktrees. Codex
-   decides useful parallelism and reviews actual changes/checks in batches.
+5. Duet assigns tasks serially to Antigravity in separate task worktrees. Codex
+   reviews actual changes/checks. Parallel workers remain backlog.
 6. Accepted work gets local commits. Rejected work receives concrete correction tasks.
 7. If a task needs your input or is blocked, independent tasks can continue.
 8. Changed requirements update the plan and require approval before affected work.
@@ -26,9 +28,10 @@ The sequence below describes the intended full-product experience.
 
 ## Recovery and Limits
 
-Pause/resume/undo must preserve accepted progress and protect user changes. The full
-runtime continues approved work when the chat closes and permits reconnection. The
-bootstrap MCP version stops on disconnect; this distinction must remain visible.
+Safe stopping and explicit continuation must preserve progress and protect user
+changes. The bootstrap MCP version stops on disconnect. Detached background runs
+and advanced undo remain backlog; the build MCP contract must state its actual
+disconnect/cleanup behavior before shipping. Saved state alone is not background execution.
 
 The lead owns review decisions. Basic mode asks after bounded repeated failures.
 All-approved mode permits a revised approach within scope/limits, then blocks unresolved

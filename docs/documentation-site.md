@@ -1,10 +1,14 @@
 # Documentation Website Plan
 
-Accepted intent: publish a dedicated software-documentation site explaining Duet's
+Status, 2026-11-15: optional backlog, outside the package/MCP release gates. The
+required documentation lives in repository Markdown. No site implementation or
+deployment should delay working package installation and MCP usage.
+
+Earlier intent: publish a dedicated software-documentation site explaining Duet's
 concepts, installation, usage and reference. This page plans it; no website is built
 or deployed in the documentation baseline.
 
-Priority: final project stage, after core functionality. Current checkpoint is the
+Earlier priority: final project stage, after core functionality. Current checkpoint is the
 repository content and navigation plan. No framework, renderer or deployment work
 has started, so no site implementation needs finishing now.
 
