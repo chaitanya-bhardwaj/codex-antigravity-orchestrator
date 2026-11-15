@@ -3,6 +3,12 @@
 Status: proposed validation scenarios. `duet.builds` is not implemented; do not
 present the commands below as currently available or as completed evidence.
 
+Implemented foundation only: schema-4 storage envelope/migration and the shared
+planning/fixture/build-step ledger (T001-T003). Populated build records are refused
+until lifecycle validation is implemented. The current targeted check is
+`python -B -m unittest discover -s tests -p test_build_state.py -v` from the checkout;
+no build CLI/demo or live-agent capability is available yet.
+
 ## Prerequisites and execution policies
 
 Python >=3.11, supported native Git, a local disposable output parent and no model

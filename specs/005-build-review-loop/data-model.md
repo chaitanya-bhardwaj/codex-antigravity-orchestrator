@@ -1,6 +1,9 @@
 # Data Model: Build, Review and Correct a Task
 
-Proposed storage schema 4, interface schema 1. No runtime implementation yet.
+Storage schema-4 envelope and migration are implemented; interface schema 1 and
+populated build lifecycle records below remain planned. Nonempty build collections
+are rejected until their strict validators exist; an empty namespace grants no
+dispatch or acceptance capability.
 All maps reject unknown fields, duplicate/cross-task identities and dangling refs.
 Use UUID hex for internal records, existing bounded identifiers for operations/tasks,
 SHA-256 for content identities and repository-format-aware full Git object IDs.

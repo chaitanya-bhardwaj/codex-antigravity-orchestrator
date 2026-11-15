@@ -21,8 +21,20 @@ def replay(state, operation, request_digest):
     return copy.deepcopy(response)
 
 
+def _attempt_records(state):
+    """Collect each accounting namespace once, regardless of outcome/status."""
+    records = [('codex', a) for a in state['attempts'].values()]
+    records += [(a['role'], a) for a in state.get('execution', {}).get('attempts', {}).values()]
+    records += [(a['role'], a) for a in state.get('build_state', {}).get('steps', {}).values()]
+    if any(role not in ('codex', 'agy') for role, _ in records):
+        fail('invalid_state', 'Unknown accounting role')
+    return records
+
+
 def reserve(state, role):
-    if len(state['attempts']) + len(state.get('execution', {}).get('attempts', {})) >= 256:
+    if role not in ('codex', 'agy'):
+        fail('invalid_input', 'Unknown agent role')
+    if len(_attempt_records(state)) >= 256:
         fail('quota_exceeded', 'Session attempt quota reached')
     if state['usage'][role] >= state['settings']['call_limits'][role]:
         fail('budget_exhausted', 'Agent call allowance exhausted')
@@ -31,8 +43,9 @@ def reserve(state, role):
 
 
 def usage_summary(state, role):
-    records = [a.get('usage') for a in state['attempts'].values()] if role == 'codex' else []
-    records += [a.get('usage') for a in state.get('execution', {}).get('attempts', {}).values() if a['role'] == role]
+    if role not in ('codex', 'agy'):
+        fail('invalid_input', 'Unknown agent role')
+    records = [a.get('usage') for recorded_role, a in _attempt_records(state) if recorded_role == role]
     complete = bool(records) and len(records) == state['usage'][role] and all(isinstance(x, dict) for x in records)
     tokens = elapsed = None
     if complete and all(type(x.get(k)) is int and x[k] >= 0 for x in records for k in ('input_tokens', 'output_tokens')):
@@ -46,8 +59,7 @@ def usage_summary(state, role):
 
 
 def validate_accounting(state):
-    attempts = [('codex', a) for a in state['attempts'].values()]
-    attempts += [(a['role'], a) for a in state.get('execution', {}).get('attempts', {}).values()]
+    attempts = _attempt_records(state)
     if len(attempts) > 256:
         fail('invalid_state', 'Too many attempts')
     for role in ('codex', 'agy'):

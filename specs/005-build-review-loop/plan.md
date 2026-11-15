@@ -1,7 +1,8 @@
 # Implementation Plan: Build, Review and Correct a Task
 
 **Branch**: `main` | **Date**: 2026-11-15 | **Spec**: [spec.md](spec.md)
-**Status**: Proposed technical design; review before implementation.
+**Status**: Implementation started. Storage-envelope migration and shared accounting
+are implemented (T001-T003); remaining lifecycle/capability controls are planned.
 
 ## Summary
 
