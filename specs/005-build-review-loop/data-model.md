@@ -1,9 +1,9 @@
 # Data Model: Build, Review and Correct a Task
 
-Storage schema-4 envelope and migration are implemented; interface schema 1 and
-populated build lifecycle records below remain planned. Nonempty build collections
-are rejected until their strict validators exist; an empty namespace grants no
-dispatch or acceptance capability.
+Storage schema-4 migration, prepared loops and effect intents are implemented.
+Steps, proposals, checks, reviews and acceptances still reject nonempty maps until
+their strict lifecycle validators exist. No public build CLI or real dispatcher
+exists yet. The lifecycle sections below describe the remaining target contract.
 All maps reject unknown fields, duplicate/cross-task identities and dangling refs.
 Use UUID hex for internal records, existing bounded identifiers for operations/tasks,
 SHA-256 for content identities and repository-format-aware full Git object IDs.
@@ -26,13 +26,19 @@ No migration or quota reset clears counters/history.
 
 Fields: id, run_id, task_id, workspace_id, created_operation_id, created_at,
 approval_id, approved_digest, settings_digest, source_context_digest,
+confirmed_settings, workspace_policy_digest,
 policy, policy_digest, stage, latest_builder_step_id, proposal_id, revision,
 check_ids, review_ids, acceptance_id, acceptance_intent, inventory_artifact_id,
 inventory_digest, blockers.
 
-`policy` binds explicit scoped read paths; approved writable path policy; named
-checks and criterion mapping; context limit; agent deadline; check execution policy
-and consent summary. Scope is intersected with existing run/workspace permissions,
+The current exact `policy` has required read_paths, checks and execution_policy;
+optional context_limit (default/max 1 MiB), agent_seconds (default 90, max 900)
+and check_seconds (default 60, max 120) are normalized before confirmation.
+Read paths are at most 32 unique portable paths; checks select only registered IDs.
+The confirmation separately binds approved writable policy, all required criterion
+IDs/text, selected models/efforts, current permissions and truthful check risks.
+confirmed_settings preserves the exact approved selection; workspace_policy_digest
+binds the existing writable policy. Scope is intersected with run/workspace permissions,
 never widened. Credentials/executable override paths are not policy fields.
 
 Stages: ready, building, proposal_pending, effects_pending, candidate_pending,
@@ -91,10 +97,21 @@ effects once. Any denial wins; changed proposal requires a new decision.
 
 ## Effect journal and repository receipt
 
-Fields: operation_id, loop_id, workspace_id, kind (apply|check), authority_digest,
-proposal_digest or check_definition_digest, status, phase, repository_token,
-expected_before_inventory, expected_after_inventory, path_effects,
-artifact_ids, process_state, process_evidence_id, result_digest, reason.
+Current fields: operation_id, loop_id, run_id, task_id, workspace_id, kind
+(inference|apply|check), request_digest, authority_digest, policy_digest, payload,
+started_at, intent_digest, repository_token, status, phase, process_state,
+process_evidence, result_digest, reason, completed_at. The immutable intent is
+the first eleven fields through started_at; its digest and private artifact must
+match the shared receipt. Payloads are exact:
+
+- inference: step_id, role, purpose, context_digest, capability_digest;
+- apply: proposal_digest, paths, before_inventory, after_inventory;
+- check: check_id, definition_digest, revision_digest.
+
+Inference/apply currently support pending intents and proven not-launched failure
+only. Their executors remain disabled. The internal check journal can attach
+trusted native process/cleanup evidence; it does not execute a check itself.
+File-byte/path-effect artifacts and inference lifecycle records are later work.
 
 Add receipt kind `inference` for repository-visible agent-step exclusion. It binds
 step ID, authority/context/capability identity and trusted cleanup evidence, with
@@ -107,6 +124,13 @@ create/capture/remove receipts. Pending/uncertain build effects participate in
 every existing repository-wide mutation scan. Sequence: durable session intent,
 repository receipt, effect, proven evidence, terminal session attachment, terminal
 receipt. Locks retain repository -> root -> workspace -> short session order.
+
+The common repository header is version 2 with a bounded receipt_tokens index
+(at most 1,024 SHA-256 tokens, header at most 128 KiB). Register the token durably
+before creating its receipt. A missing or unregistered receipt blocks every
+session/work root. Legacy version-1 headers are read and upgraded on the next
+registered operation, retaining all existing verified receipt history. This
+detects subsequent loss; it cannot reconstruct receipts lost before that upgrade.
 
 For file writes save original/new raw bytes privately and per-path observed
 before/after evidence. Under cooperative ownership locks verify native file identity

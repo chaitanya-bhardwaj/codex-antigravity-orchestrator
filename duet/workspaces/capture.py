@@ -35,7 +35,7 @@ class CaptureControls:
         slot = slot_record(bounded_json(root / '.duet-ownership' / (record['id'] + '.json'), 8192))
         repository = RepositoryCoordinator(git.common, git.object_format, state['session_id'], 'inspect')
         from .models import repository_header
-        repository.header = repository_header(bounded_json(repository.control / 'repository.json', 4096))
+        repository.header = repository_header(bounded_json(repository.control / 'repository.json', 128 * 1024))
         receipt = repository.receipt(slot['creation_token'])
         if (digest(slot) != record['ownership_digest'] or slot.get('removed', False)
                 or any(slot[key] != record[key] for key in ('session_id', 'run_id', 'task_id', 'task_ref', 'path'))

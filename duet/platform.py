@@ -2,6 +2,7 @@ import os
 from pathlib import Path
 import signal
 import sys
+import time
 
 
 class FileLock:
@@ -88,6 +89,9 @@ class WindowsJob:
                         ("PeakProcessMemoryUsed", ctypes.c_size_t), ("PeakJobMemoryUsed", ctypes.c_size_t)]
 
         self.ctypes = ctypes
+        self.process_handles = []
+        self.process_limit = processes
+        self.termination_requested = False
         self.kernel = ctypes.WinDLL("kernel32", use_last_error=True)
         self.kernel.CreateJobObjectW.argtypes = [ctypes.c_void_p, wintypes.LPCWSTR]
         self.kernel.CreateJobObjectW.restype = wintypes.HANDLE
@@ -101,6 +105,13 @@ class WindowsJob:
         self.kernel.TerminateJobObject.restype = wintypes.BOOL
         self.kernel.CloseHandle.argtypes = [wintypes.HANDLE]
         self.kernel.CloseHandle.restype = wintypes.BOOL
+        self.kernel.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+        self.kernel.WaitForSingleObject.restype = wintypes.DWORD
+        self.kernel.IsProcessInJob.argtypes = [wintypes.HANDLE, wintypes.HANDLE, ctypes.POINTER(wintypes.BOOL)]
+        self.kernel.IsProcessInJob.restype = wintypes.BOOL
+        self.kernel.QueryInformationJobObject.argtypes = [wintypes.HANDLE, ctypes.c_int,
+            ctypes.c_void_p, wintypes.DWORD, ctypes.c_void_p]
+        self.kernel.QueryInformationJobObject.restype = wintypes.BOOL
         self.handle = self.kernel.CreateJobObjectW(None, None)
         if not self.handle:
             raise ctypes.WinError(ctypes.get_last_error())
@@ -116,18 +127,74 @@ class WindowsJob:
             raise error
 
     def assign(self, pid):
-        process = self.kernel.OpenProcess(0x100 | 0x1, False, pid)  # SET_QUOTA | TERMINATE
+        process = self.kernel.OpenProcess(0x100 | 0x1 | 0x100000, False, pid)
         if not process:
             raise self.ctypes.WinError(self.ctypes.get_last_error())
         try:
             if not self.kernel.AssignProcessToJobObject(self.handle, process):
                 raise self.ctypes.WinError(self.ctypes.get_last_error())
-        finally:
+        except BaseException:
             self.kernel.CloseHandle(process)
+            raise
+        self.process_handles.append(process)
+
+    def _retain_members(self):
+        """Retain native handles before killing; never trust a later reused PID."""
+        from ctypes import wintypes
+        ctypes = self.ctypes
+
+        class Members(ctypes.Structure):
+            _fields_ = [('assigned', wintypes.DWORD), ('count', wintypes.DWORD),
+                        ('pids', ctypes.c_size_t * self.process_limit)]
+
+        members = Members()
+        if not self.kernel.QueryInformationJobObject(self.handle, 3, ctypes.byref(members),
+                                                     ctypes.sizeof(members), None):
+            raise ctypes.WinError(ctypes.get_last_error())
+        if members.count > self.process_limit or members.assigned > members.count:
+            raise OSError('Owned Job member snapshot exceeds its bound')
+        for pid in members.pids[:members.count]:
+            process = self.kernel.OpenProcess(0x100000 | 0x1000, False, pid)
+            if not process:
+                error = ctypes.get_last_error()
+                if error == 87:  # Already exited and its PID no longer exists.
+                    continue
+                raise ctypes.WinError(error)
+            try:
+                owned = wintypes.BOOL()
+                if not self.kernel.IsProcessInJob(process, self.handle, ctypes.byref(owned)):
+                    raise ctypes.WinError(ctypes.get_last_error())
+                if owned.value:
+                    self.process_handles.append(process)
+                    process = None
+            finally:
+                if process:
+                    self.kernel.CloseHandle(process)
 
     def terminate(self):
-        if self.handle and not self.kernel.TerminateJobObject(self.handle, 125):
-            raise self.ctypes.WinError(self.ctypes.get_last_error())
+        if self.handle and not self.termination_requested:
+            self.termination_requested = True
+            try:
+                self._retain_members()
+            finally:
+                if not self.kernel.TerminateJobObject(self.handle, 125):
+                    raise self.ctypes.WinError(self.ctypes.get_last_error())
+
+    def wait_terminated(self, seconds=5):
+        """Bounded kernel waits for retained processes, followed by Job accounting.
+
+        TerminateJobObject/kill-on-close only request termination. Pipe EOF or a
+        closed leader does not mean descendants have released their working dirs.
+        """
+        deadline = time.monotonic() + seconds
+        for process in self.process_handles:
+            remaining = max(0, int((deadline - time.monotonic()) * 1000))
+            result = self.kernel.WaitForSingleObject(process, remaining)
+            if result == 258:
+                raise TimeoutError('Owned process termination deadline exceeded')
+            if result != 0:
+                raise self.ctypes.WinError(self.ctypes.get_last_error())
+        return self.is_empty()
 
     def is_empty(self):
         """One kernel observation of this owned Job, not a PID/liveness inference."""
@@ -152,3 +219,6 @@ class WindowsJob:
         if self.handle:
             self.kernel.CloseHandle(self.handle)
             self.handle = None
+        for process in self.process_handles:
+            self.kernel.CloseHandle(process)
+        self.process_handles.clear()

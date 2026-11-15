@@ -85,16 +85,16 @@ class RepositoryCoordinator:
                 if not self.initialize:
                     fail('ownership_mismatch', 'Repository ownership has not been initialized')
                 self.control.mkdir(mode=0o700)
-                self.header = {'version': 1, 'kind': 'duet-repository', 'repository_id': uuid.uuid4().hex,
+                self.header = {'version': 2, 'receipt_tokens': [], 'kind': 'duet-repository', 'repository_id': uuid.uuid4().hex,
                     'common_git_dir': str(self.common), 'object_format': self.object_format,
                     'created_at': now(), 'created_by_session': self.session_id,
                     'created_by_operation': self.operation_id}
-                save_control(self.control / 'repository.json', self.header, 4096, exclusive=True)
+                save_control(self.control / 'repository.json', self.header, 128 * 1024, exclusive=True)
                 (self.control / 'mutations').mkdir(mode=0o700)
             native_path(self.control)
             if set(p.name for p in self.control.iterdir()) != {'repository.json', 'mutations'}:
                 fail('ownership_mismatch', 'Unknown or incomplete repository ownership namespace')
-            self.header = repository_header(bounded_json(self.control / 'repository.json', 4096))
+            self.header = repository_header(bounded_json(self.control / 'repository.json', 128 * 1024))
             if self.header['common_git_dir'] != str(self.common) or self.header['object_format'] != self.object_format:
                 fail('ownership_mismatch', 'Repository header identity mismatch')
             native_path(self.control / 'mutations')
@@ -108,6 +108,22 @@ class RepositoryCoordinator:
         if self.lock:
             self.lock.close()
             self.lock = None
+
+    @classmethod
+    def execution_gate(cls, project):
+        """Observe existing main-repository ownership without adopting/creating it.
+
+        Legacy deterministic execution also supports non-Git projects. It must
+        nevertheless respect build receipts from another session when present.
+        This is a read-only gate, never a launch/cleanup or isolation proof.
+        """
+        common = Path(project) / '.git'
+        control = common / 'duet-workspaces'
+        if not control.exists() and not control.is_symlink():
+            return
+        native_path(common)
+        header = repository_header(bounded_json(control / 'repository.json', 128 * 1024))
+        cls.peek(common, header['object_format'])
 
     @classmethod
     def observation(cls, common, object_format):
@@ -125,7 +141,7 @@ class RepositoryCoordinator:
                 fail('ownership_mismatch', 'Unknown repository coordinator entries')
         if names != {'repository.json', 'mutations'}:
             fail('ownership_mismatch', 'Incomplete repository coordinator')
-        coordinator.header = repository_header(bounded_json(coordinator.control / 'repository.json', 4096))
+        coordinator.header = repository_header(bounded_json(coordinator.control / 'repository.json', 128 * 1024))
         if (coordinator.header['common_git_dir'] != str(common)
                 or coordinator.header['object_format'] != object_format):
             fail('ownership_mismatch', 'Repository coordinator identity mismatch')
@@ -153,6 +169,8 @@ class RepositoryCoordinator:
             if path.name != receipt['token'] + '.json' or receipt['repository_id'] != self.header['repository_id']:
                 fail('ownership_mismatch', 'Repository receipt identity mismatch')
             result[receipt['token']] = receipt
+        if self.header['version'] == 2 and set(result) != set(self.header['receipt_tokens']):
+            fail('repository_uncertain', 'Repository receipt index has a missing or unregistered entry')
         return result
 
     def receipt(self, token):
@@ -169,6 +187,10 @@ class RepositoryCoordinator:
     def begin(self, *, session_id, session_root, operation_id, workspace_id, request_digest,
               intent_digest, kind, expected_resources):
         self.require_clear()
+        if kind in ('inference', 'apply', 'check'):
+            from ..builds.ownership import verify_saved_intent
+            verify_saved_intent(session_root, session_id, operation_id, workspace_id,
+                                request_digest, intent_digest, kind, expected_resources, self.common)
         if len(self.receipts()) >= 1024:
             fail('quota_exceeded', 'Repository receipt quota reached')
         token = digest({'session_id': session_id, 'operation_id': operation_id, 'request_digest': request_digest})
@@ -178,6 +200,14 @@ class RepositoryCoordinator:
             'kind': kind, 'phase': 'intent', 'status': 'pending', 'expected_resources': expected_resources,
             'process_state': 'not_started', 'process_evidence': {}, 'result_digest': None, 'updated_at': now()}
         repository_receipt(receipt)
+        # Registration is durable before receipt creation and every external effect.
+        # A failed/missing receipt therefore blocks other sessions and work roots.
+        tokens = list(self.header.get('receipt_tokens', self.receipts().keys()))
+        if token in tokens:
+            fail('operation_conflict', 'Repository token was already registered')
+        indexed = {**self.header, 'version': 2, 'receipt_tokens': [*tokens, token]}
+        save_control(self.control / 'repository.json', indexed, 128 * 1024)
+        self.header = indexed
         save_control(self.control / 'mutations' / (token + '.json'), receipt, 16 * 1024, exclusive=True)
         return token
 
@@ -189,6 +219,8 @@ class RepositoryCoordinator:
         if any(old[k] != value[k] for k in ('repository_id', 'token', 'session_id', 'session_root',
                 'workspace_id', 'operation_id', 'request_digest', 'intent_digest', 'kind')):
             fail('evidence_conflict', 'Immutable repository receipt changed')
+        if old['kind'] in ('inference', 'apply', 'check') and old['expected_resources'] != value['expected_resources']:
+            fail('evidence_conflict', 'Immutable build resources changed')
         if old['status'] in TERMINAL and old != value:
             fail('evidence_conflict', 'Terminal repository receipt is immutable')
         if value['status'] in TERMINAL and value['process_state'] not in ('not_started', 'stopped'):
@@ -214,7 +246,7 @@ class RootOwnership:
         if header['canonical_root'] != str(self.root) or header['directory_identity'] != identity:
             fail('ownership_mismatch', 'Work-root location or directory identity changed')
         creator = Path(header['creator_common_git_dir']) / 'duet-workspaces'
-        repo = repository_header(bounded_json(creator / 'repository.json', 4096))
+        repo = repository_header(bounded_json(creator / 'repository.json', 128 * 1024))
         receipt = repository_receipt(bounded_json(creator / 'mutations' / (header['creation_token'] + '.json'), 16384))
         if (repo['repository_id'] != header['creator_repository_id']
                 or repo['common_git_dir'] != header['creator_common_git_dir']

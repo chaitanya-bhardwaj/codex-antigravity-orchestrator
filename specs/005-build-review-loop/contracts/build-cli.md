@@ -38,8 +38,10 @@ identity in output. Configuration changes or an unsupported role invalidate proo
 Prepare may record a valid scoped loop with an unavailable adapter, but it reports
 dispatchable=false and never implies that a ready loop can make a live call.
 
-`policy` is the exact scoped paths, check IDs/criterion bindings, context/deadline
-limits and execution-policy choice in the data model. Concrete check commands come
+`policy` accepts read_paths, checks and execution_policy plus optional
+context_limit, agent_seconds and check_seconds as defined in the data model.
+Criterion bindings and writable scope derive from the approved task/workspace;
+callers cannot redefine them. Concrete check commands come
 from a trusted built-in registry. Preview exposes truthful trusted-host risks;
 the confirmation binds them. All-approved still cannot bypass this initial summary,
 explicit denials, unavailable isolation or an unverified agent adapter.

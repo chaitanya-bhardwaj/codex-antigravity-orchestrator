@@ -89,15 +89,40 @@ async def run_process(argv, directory, log, timeout, *, stdin=None, env=None,
         gate_python = getattr(sys, "_base_executable", None) or sys.executable
         argv = [gate_python, "-I", str(Path(__file__).with_name("windows_gate.py"))]
 
+    termination_error = None
+    cleanup_task = None
+
     def terminate(transport):
+        nonlocal termination_error
         if job is not None:
-            if require_process_proof:
+            try:
                 job.terminate()
-            else:
-                job.close()
+            except OSError as exc:
+                termination_error = exc
         elif transport is not None:
             with contextlib.suppress(ProcessLookupError):
                 os.killpg(transport.get_pid(), signal.SIGKILL)
+
+    async def wait_cleanup():
+        nonlocal cleanup_task
+        if job is not None:
+            if cleanup_task is None:
+                cleanup_task = asyncio.create_task(asyncio.to_thread(job.wait_terminated))
+            cancelled = None
+            # A second cancel must not close native handles while the bounded
+            # worker thread is still waiting on them (undefined Win32 behavior).
+            while not cleanup_task.done():
+                try:
+                    await asyncio.shield(cleanup_task)
+                except asyncio.CancelledError as exc:
+                    cancelled = exc
+            empty = cleanup_task.result()
+            if cancelled is not None:
+                raise cancelled
+            if termination_error is not None:
+                raise ProcessFailure('owned Job cleanup could not be verified') from termination_error
+            if not empty:
+                raise ProcessFailure('owned Job still has processes; stopped proof unavailable')
 
     started = time.monotonic()
     protocol = None
@@ -117,6 +142,7 @@ async def run_process(argv, directory, log, timeout, *, stdin=None, env=None,
                     pipe.write(stdin if isinstance(stdin, bytes) else stdin.encode("utf-8"))
                     pipe.close()
                 await asyncio.shield(protocol.closed)
+            await wait_cleanup()
             if protocol.error is not None:
                 raise protocol.error
             result = {"exit": transport.get_returncode(), "seconds": round(time.monotonic() - started, 3)}
@@ -149,6 +175,7 @@ async def run_process(argv, directory, log, timeout, *, stdin=None, env=None,
             with contextlib.suppress(TimeoutError):
                 async with asyncio.timeout(5):
                     await asyncio.shield(protocol.closed)
+            await wait_cleanup()
         raise
     finally:
         if protocol is not None and protocol.transport is not None:

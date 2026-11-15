@@ -3,7 +3,7 @@
 **Input**: [spec.md](spec.md), [plan.md](plan.md), [research.md](research.md),
 [data-model.md](data-model.md), [CLI](contracts/build-cli.md),
 [agent protocol](contracts/agent-protocol.md).
-**Status**: Implementation started; T001-T004 completed (4/32). The closed registry and offline Codex capability probe are implemented; Antigravity verification, lifecycle validators and real dispatch remain unavailable.
+**Status**: Implementation started; T001-T006 completed (6/32). Internal loop preparation and the durable ownership journal are implemented alongside the closed registry/offline capability probe. T007 has strict loop/effect-intent validators only; advanced lifecycle records, Antigravity verification and real dispatch remain unavailable.
 **Tests**: Required by FR-018. Add meaningful failure/regression tests before their
 corresponding behavior. Fixtures must use disposable repos and no live accounts.
 **Organization**: Setup, shared foundation, independently testable user stories,
@@ -18,13 +18,17 @@ then native/distribution/live proof. All paths below are repository-relative.
 
 - [X] T003 Extend duet/session.py and tests/test_build_state.py so planning/fixture/build steps share one per-role ordinal ledger and combined 256-attempt quota, preserving unknown usage and all existing reservations without double collection. (FR-004/013)
 - [X] T004 Define the closed adapter/capability registry in duet/builds/adapters.py and offline rejection tests in tests/test_build_adapters.py; proof binds launch/config/schema/model/effort and effective zero tools/descendants, with local-only credential-free probes and 40-second probe deadline; unsupported Antigravity remains unavailable before reservation. (FR-003/004/019)
-- [ ] T005 Extend duet/workspaces/models.py and duet/workspaces/service.py repository receipt/exclusion validation for inference/apply/check kinds, including session intent before repository receipt before effect, terminal session before terminal receipt, stopped-process evidence and cross-session/root blocking; cover all existing mutation entry points in tests/test_build_ownership.py. (FR-014/015)
-- [ ] T006 Implement common loop authority/readiness/preview/prepare in duet/builds/service.py and tests/test_build_policy.py, including dependency_base_unavailable for every dependency-bearing real task, exact policy/risk-summary confirmation, no paid call and no model wait under short locks. (FR-002/007/016/017/020)
+- [X] T005 Extend duet/workspaces/models.py and duet/workspaces/service.py repository receipt/exclusion validation for inference/apply/check kinds, including session intent before repository receipt before effect, terminal session before terminal receipt, stopped-process evidence and cross-session/root blocking; cover all existing mutation entry points in tests/test_build_ownership.py. (FR-014/015)
+- [X] T006 Implement common loop authority/readiness/preview/prepare in duet/builds/service.py and tests/test_build_policy.py, including dependency_base_unavailable for every dependency-bearing real task, exact policy/risk-summary confirmation, no paid call and no model wait under short locks. (FR-002/007/016/017/020)
 - [ ] T007 Define strict build records/transitions in duet/builds/models.py with tests/test_build_state.py: loops 32, steps 256, proposals 128, effects/checks 256 each, reviews 128, acceptances 32, operations 1,024, artifacts 128 MiB/2,048 files; derive required criterion IDs from approved task/index/text hash and reject unknown/dangling/cross-task records. (FR-005/010/011/013/019)
 
 Foundation checkpoint: unsupported live requests safely refuse without a charge;
 no real project edit/acceptance is claimed. T005 includes failure receipt handling
 needed by every later effect; do not defer repository-wide exclusion until US3.
+Strict loop/effect-intent validation from T007 is implemented with T005/T006 so
+producers cannot save unchecked records. T007 stays incomplete until its remaining
+lifecycle records/transitions and artifact quotas are implemented. Inference/apply
+journaling currently records intents only; their executors remain disabled.
 
 ## Phase 3: US1 - Build a permitted task (P1)
 

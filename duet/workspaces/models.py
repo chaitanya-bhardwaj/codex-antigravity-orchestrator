@@ -74,6 +74,9 @@ def policy(value):
 
 
 def task_exclusion(state, run_id, task_id, *, owning_operation=None):
+    for effect in state.get('build_state', {}).get('effects', {}).values():
+        if effect['status'] not in TERMINAL and effect['operation_id'] != owning_operation:
+            fail('build_uncertain', 'Repository has active or uncertain build effects')
     for mutation in state.get('workspace_state', {}).get('mutations', {}).values():
         if (mutation['run_id'] == run_id and mutation['task_id'] == task_id
                 and mutation['status'] not in TERMINAL and mutation['operation_id'] != owning_operation):
@@ -310,9 +313,19 @@ def process_evidence(value):
 
 def repository_header(value):
     fields(value, ('version', 'kind', 'repository_id', 'common_git_dir', 'object_format',
-                   'created_at', 'created_by_session', 'created_by_operation'))
-    if type(value['version']) is not int or value['version'] != 1 or value['kind'] != 'duet-repository':
+                   'created_at', 'created_by_session', 'created_by_operation'), ('receipt_tokens',))
+    if type(value['version']) is not int or value['version'] not in (1, 2) or value['kind'] != 'duet-repository':
         fail('ownership_mismatch', 'Unsupported repository header')
+    if value['version'] == 2:
+        tokens = value.get('receipt_tokens')
+        if not isinstance(tokens, list) or len(tokens) > 1024:
+            fail('ownership_mismatch', 'Invalid repository receipt index')
+        for token in tokens:
+            sha(token)
+        if len(set(tokens)) != len(tokens):
+            fail('ownership_mismatch', 'Duplicate registered receipt')
+    elif 'receipt_tokens' in value:
+        fail('ownership_mismatch', 'Legacy repository header cannot claim an indexed format')
     uuid_hex(value['repository_id'])
     identifier(value['created_by_session'])
     identifier(value['created_by_operation'])
@@ -356,12 +369,26 @@ def repository_receipt(value):
         sha(value[key])
     if value['token'] != digest({k: value[k] for k in ('session_id', 'operation_id', 'request_digest')}):
         fail('ownership_mismatch', 'Mutation token does not match receipt identity')
-    if (value['kind'] not in ('create', 'capture', 'remove') or value['status'] not in STATUSES
+    build_kind = value['kind'] in ('inference', 'apply', 'check')
+    if (value['kind'] not in ('create', 'capture', 'remove', 'inference', 'apply', 'check') or value['status'] not in STATUSES
             or value['process_state'] not in ('not_started', 'may_run', 'running', 'stopped', 'unknown')):
         fail('ownership_mismatch', 'Invalid mutation receipt status')
     if not isinstance(value['expected_resources'], dict) or not isinstance(value['process_evidence'], dict):
         fail('ownership_mismatch', 'Invalid receipt evidence')
-    process_evidence(value['process_evidence'])
+    if build_kind:
+        from ..builds.models import build_process_evidence, build_payload
+        if value['status'] == 'no_change' or value['process_state'] not in ('not_started', 'may_run', 'stopped'):
+            fail('ownership_mismatch', 'Unsupported build receipt lifecycle')
+        fields(value['expected_resources'], ('loop_id', 'authority_digest', 'policy_digest', 'payload'))
+        uuid_hex(value['expected_resources']['loop_id'])
+        for field in ('authority_digest', 'policy_digest'):
+            sha(value['expected_resources'][field])
+        build_payload(value['kind'], value['expected_resources']['payload'])
+        build_process_evidence(value['process_evidence'])
+        if value['kind'] != 'check' and value['process_state'] != 'not_started':
+            fail('ownership_mismatch', 'This build effect kind has no enabled process lifecycle yet')
+    else:
+        process_evidence(value['process_evidence'])
     if (value['process_state'] in ('may_run', 'running') and not value['process_evidence']
             or value['process_state'] == 'stopped' and not value['process_evidence'].get('cleanup_receipt_digest')
             or value['process_state'] == 'not_started' and value['process_evidence']

@@ -183,6 +183,8 @@ class ExecutionService(PlanningService):
                 task = self._task(run, action['task_id'])
                 from ..workspaces.models import task_exclusion
                 task_exclusion(state, run['id'], task['id'])
+                from ..workspaces.service import RepositoryCoordinator
+                RepositoryCoordinator.execution_gate(state['project_root'])
                 if any(record['run_id'] == run['id'] and record['task_id'] == task['id']
                        for record in state.get('workspace_state', {}).get('records', {}).values()):
                     fail('capability_unavailable', 'Simulated execution cannot process real task workspaces')
@@ -235,6 +237,7 @@ class ExecutionService(PlanningService):
             self._approved(fresh, self._run(fresh, supplied['run_id']))
             with self.store.transaction() as state:
                 self._approved(state, self._run(state, supplied['run_id']))
+                RepositoryCoordinator.execution_gate(state['project_root'])
                 self._attempt(state, aid).update(status='running', launch_ack=now())
                 state['state_version'] += 1
                 self.store.save(state)

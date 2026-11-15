@@ -1,23 +1,29 @@
 # Validation Guide: Build, Review and Correct a Task
 
-Status: proposed validation scenarios. `duet.builds` is not implemented; do not
+Status: proposed validation scenarios. The build CLI is not implemented; do not
 present the commands below as currently available or as completed evidence.
 
 Implemented foundation only: schema-4 storage envelope/migration and the shared
-planning/fixture/build-step ledger (T001-T003). Populated build records are refused
-until lifecycle validation is implemented. The current targeted check is
+planning/fixture/build-step ledger (T001-T003). Prepared loop/effect records and
+their repository ownership journal are implemented internally; agent steps,
+proposals, check results, reviews and acceptances still reject populated maps.
+The storage targeted check is
 `python -B -m unittest discover -s tests -p test_build_state.py -v` from the checkout;
 no build CLI/demo or live-agent capability is available yet. T004 also implements
 the closed registry and credential-free Codex protocol probe; its offline tests
 run with `python -B -m unittest discover -s tests -p test_build_adapters.py -v`.
 This does not enable a live reviewer or verified Antigravity builder.
+Preparation/ownership regression checks run with
+`python -B -m unittest discover -s tests -p 'test_build_*.py' -v`.
+These use disposable repositories and deterministic processes; no account calls.
 
 ## Prerequisites and execution policies
 
 Python >=3.11, supported native Git, a local disposable output parent and no model
 account for the offline suite/demo. Required adapters must verify their effective
-controls before any live call. Antigravity was not found on this session's PATH;
-do not install it or invoke a provider just to run offline checks.
+controls before any live call. The offline suite requires no Antigravity login,
+installation or provider invocation. An installed CLI alone does not prove its
+effective controls or enable live dispatch.
 
 Static profiles parse files without importing project code. Project-code tests need
 separately explained trusted-host consent or a verified required-isolation runner.
