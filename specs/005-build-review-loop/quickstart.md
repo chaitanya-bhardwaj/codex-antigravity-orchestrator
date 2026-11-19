@@ -24,6 +24,24 @@ These use disposable repositories and deterministic processes; no account calls.
 
 ## Prerequisites and execution policies
 
+### Installation inspection available now
+
+With the trusted Antigravity CLI on PATH, run:
+
+```text
+python -B -m duet.builds.diagnostics
+```
+
+This checks only CLI version/help in temporary scratch storage. It sends no prompt,
+does not log in, and does not change project/session/account settings. Its JSON
+reports observed options separately from unverified restrictions. Exit 3 is expected:
+there is no verified build adapter, even if all inspected flags are available.
+Missing agy is a setup blocker; reopen a terminal if an installation changed PATH.
+This is not the proposed build CLI/demo or a live capability probe. On native Windows
+agy 1.5.9, version/help succeeded; effective tool/customization controls remain unverified.
+
+### Execution requirements
+
 Python >=3.11, supported native Git, a local disposable output parent and no model
 account for the offline suite/demo. Required adapters must verify their effective
 controls before any live call. The offline suite requires no Antigravity login,

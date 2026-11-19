@@ -11,6 +11,10 @@ Bring T031's credential-free feasibility research forward before expanding T007+
 dependent infrastructure. This is not a live-call allowance or completed capability.
 Record unsupported controls as a blocker and review the design before proceeding.
 Keep existing safety contracts and task IDs; do not silently widen tools/roles.
+**T031 checkpoint (2026-11-19)**: Installation-only diagnostics implemented and
+tested; native Windows agy 1.5.9 exposes the inspected options. Effective restrictions
+and credential-free inference routing remain unverified. T031 is not checked off;
+this diagnostic performs no inference and enables no builder capability.
 **Organization**: Setup, shared foundation, independently testable user stories,
 then native/distribution/live proof. All paths below are repository-relative.
 

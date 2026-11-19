@@ -3,11 +3,11 @@
 ## What Duet Is Becoming
 
 Duet is a local coordinator. You describe a project. Codex makes and reviews a plan,
-Antigravity builds, and Duet keeps track of the work. Claude Code will be an alternative
-lead later. A local MCP server connects the coding chat to Duet's controls.
+Antigravity builds, and Duet keeps track of the work. Codex is the sole runtime
+lead. A local MCP server connects the coding chat to Duet's controls.
 The deliverable is an installable package and MCP server, not a separate app.
-Its first working release is serial; parallel workers and background supervision
-are backlog. These are target capabilities, not current build support.
+Its first working release is serial; parallel workers are backlog. Automatic
+post-chat execution is removed. These are targets, not current build support.
 
 ## Brief, Plan, Task and Attempt
 
@@ -39,6 +39,6 @@ More parallel workers still share the run's budgets.
 ## Current Versus Future
 
 The existing investigation MCP controls one run and stops on normal disconnect.
-The planned package release adds project building and its MCP controls. Independent
-background execution and parallel builders remain backlog. Follow page status labels
+The planned package release adds project building and its MCP controls. Parallel
+builders remain backlog; automatic post-chat execution is removed. Follow page status labels
 before treating a command as available.

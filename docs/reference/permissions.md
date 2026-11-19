@@ -27,7 +27,7 @@ approval. A local client must show the summary and capture the user's choice.
 | Commit accepted local work | Automatic, explained during setup | Automatic, explained during setup |
 | Merge into starting branch | Ask unless explicitly preapproved | Requires explicit setup preapproval or later approval |
 | Push or deploy | Ask and must be in approved plan | Must be in approved plan and effective permissions |
-| Switch to configured supported alternative lead | Ask | Automatic within selected settings and limits |
+| Switch to alternative runtime lead | Unavailable; removed from scope | Unavailable; removed from scope |
 | Resolve repeated review disagreements | Lead decides; ask after bounded repeated failure | Lead may revise approach within scope; then block if unresolved |
 | Change project requirements | New plan approval | New plan approval |
 | Increase call allowance | Confirm revised settings | Confirm revised settings |

@@ -1,5 +1,19 @@
 # Validation Checkpoint
 
+## Antigravity Installation Diagnostic, 2026-11-19
+
+Native Windows/Python 3.14: 10 diagnostic tests and 13 existing capability tests
+passed. A freshly built wheel installed without optional dependencies; isolated
+Python (-I -S) outside the checkout imported the diagnostic and verified redacted
+missing-CLI output/exit 3. The first sandboxed wheel build hit cache access errors;
+the native offline build/install with a workspace cache succeeded.
+
+Installed agy 1.5.9 returned version/help with native process cleanup. All nine
+inspected options were present. The report still marks effective tool restrictions,
+customization isolation and credential-free inference routing unverified. No prompt,
+login or account-backed model invocation occurred. This is not a passed T031 gate
+or a working build/review demonstration; spec005 remains 6/32 complete.
+
 ## Build Foundation: Native Matrix, 2026-11-15
 
 Commit 9e6a9d9 passed all four Windows/Linux Python 3.11/3.13 jobs in

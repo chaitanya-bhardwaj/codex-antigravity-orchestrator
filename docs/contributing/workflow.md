@@ -19,7 +19,7 @@ Development skills in `.agents/skills` and all of `.specify`, including template
 scripts, installation metadata and the local constitution, stay local and ignored.
 Project specifications, plans and decisions remain versioned as product artifacts.
 Optional `.claude/` and `.codex/` settings also stay local. These developer tools are
-separate from Duet's runtime and its future embedded planner and Claude lead adapter.
+separate from Duet's runtime and embedded planner; a Claude runtime lead is out of scope.
 
 The existing local scaffolding was generated using Spec Kit 1.4.0. A fresh clone
 contains the product documents, not an installed development integration. Recreating

@@ -21,8 +21,9 @@ behavior at release; a docs website is optional and must not delay package/MCP w
 ## Development Workflow
 
 Use the installed Spec Kit workflow for bounded features. Preserve existing investigation
-behaviour unless a reviewed feature explicitly changes it. Codex is the initial runtime
-lead, Claude Code is planned later, and Antigravity is the builder.
+behaviour unless a reviewed feature explicitly changes it. Codex is the runtime
+lead and Antigravity is the builder. Claude lead support and automatic continuation
+after chat closes are removed from product scope.
 
 Make commits at coherent verified milestones, grouping related code, tests and docs.
 Batch trivial changes with the next substantial implementation commit unless a

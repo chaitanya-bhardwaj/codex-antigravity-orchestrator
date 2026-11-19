@@ -6,8 +6,9 @@ writing the corresponding runtime code. First implement the separately specified
 MCP bootstrap, then planning and foundation work in dependency order.
 
 Scope amendment, 2026-11-15: the package/MCP release prioritizes serial building
-and necessary integration/completion. RFC-002's parallel/detached service remains
-backlog and is not a prerequisite to expanded MCP or package publication. No app
+and necessary integration/completion. RFC-002's parallel service remains backlog;
+its detached post-chat execution was removed 2026-11-19. Neither is a prerequisite
+to expanded MCP or package publication. No app
 or docs website is required. See the [current release gates](../delivery-roadmap.md).
 
 | RFC | Scope | Prerequisites |

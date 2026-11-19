@@ -11,8 +11,9 @@ Ship an installable Python distribution that exposes the same local orchestratio
 core through CLI and MCP. No standalone app, dashboard or frontend. Repository
 guides suffice; a docs website and visual redesign are not release gates.
 
-Keep the first working release serial. Parallel workers, detached supervision,
-advanced undo and the Claude lead adapter remain recorded backlog. Safe stopping,
+Keep the first working release serial. Parallel workers and advanced undo remain
+backlog. Claude lead and automatic continuation after chat closes were removed
+2026-11-19; do not implement a detached runtime. Safe stopping,
 durable state, explicit continuation and protection of user changes remain required.
 Document disconnect semantics rather than promising background execution.
 
@@ -66,6 +67,7 @@ solely for distribution; use the existing Python package unless evidence warrant
 
 The following 2026-11-11 outline retains earlier feature discussions and numbering
 for links/traceability. It does not override the current gates above. In particular,
+Claude lead and post-chat execution below are removed features, not future promises.
 the old app-later/mandatory-site direction and parallel/detached release dependencies
 are superseded; their useful contracts remain backlog references.
 

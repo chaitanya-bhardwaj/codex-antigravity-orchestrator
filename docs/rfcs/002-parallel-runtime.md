@@ -2,8 +2,9 @@
 
 Status: future design outline. Product requirements P08, P09, P11, P13.
 
-Scope amendment, 2026-11-15: parallel workers and detached supervision are backlog,
-not prerequisites for the first working package/MCP release. Retain necessary
+Scope amendment, 2026-11-19: parallel workers are backlog; automatic execution after
+chat closes is removed. Detached-supervision sections below are historical and
+superseded. Neither is required for the working package/MCP release. Retain necessary
 serial stopping/recovery and independent-task selection in current feature contracts.
 
 ## Problem and Outcome

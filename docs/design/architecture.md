@@ -6,7 +6,8 @@ and candidate implementation choices, not implemented services.
 
 Scope amendment, 2026-11-15: deliver a package and local MCP server, with no
 standalone app/frontend. The first working release uses serial execution;
-parallel workers and detached runtime are backlog. The older target lifecycle and
+parallel workers are backlog; detached runtime and Claude lead were removed
+2026-11-19. The older target lifecycle and
 diagram below include that broader vision, not release requirements. Follow the
 [current gates](../delivery-roadmap.md). Do not redesign visuals during implementation.
 

@@ -30,7 +30,7 @@ MCP controls must work without a source checkout; those release steps are unfini
 
 Safe stopping and explicit continuation must preserve progress and protect user
 changes. The bootstrap MCP version stops on disconnect. Detached background runs
-and advanced undo remain backlog; the build MCP contract must state its actual
+are removed; advanced undo remains backlog. The build MCP contract must state its actual
 disconnect/cleanup behavior before shipping. Saved state alone is not background execution.
 
 The lead owns review decisions. Basic mode asks after bounded repeated failures.

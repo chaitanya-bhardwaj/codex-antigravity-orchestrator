@@ -1,6 +1,6 @@
 # Product Requirements: Duet
 
-Version 0.2, package/MCP delivery scope, 2026-11-15. Derived from the user's accepted
+Version 0.3, package/MCP delivery scope, 2026-11-19. Derived from the user's accepted
 decisions; this supersedes the 2026-11-11 delivery scope. This document consolidates product intent. Detailed
 implementation designs remain reviewable proposals. It does not assert release readiness.
 
@@ -21,12 +21,13 @@ A user provides a brief and project location, confirms scope and agent-call limi
 reviews the proposed plan and approves it. Duet assigns implementation to Antigravity,
 uses Codex for planning and batch review, integrates accepted local changes and
 checks the whole result against the approved requirements. It reports unfinished
-work honestly and preserves progress. Claude Code is a later alternative lead.
+work honestly and preserves progress. Codex is the sole runtime lead.
 
 Deliver this through an installable package and local MCP server, using the coding
 client and saved reports as the interface. No standalone app/frontend is required.
-The first usable release is serial; parallel workers, detached execution, advanced
-undo and Claude lead stay in backlog. Repository docs are required; a dedicated
+The first usable release is serial; parallel workers and advanced undo stay in
+backlog. Claude lead and automatic execution after chat closure are removed from
+scope. Repository docs are required; a dedicated
 website is optional. Existing fixtures and packaging metadata do not prove the
 real end-to-end product works.
 
@@ -40,7 +41,7 @@ real end-to-end product works.
    review/correction, accepted-base integration and whole-project checks.
 5. Expose that shared workflow through MCP; verify installation, setup, samples and
    publish a versioned package. Keep usage claims tied to actual measurements.
-6. Parallel workers, detached runtime, advanced undo and Claude lead are backlog.
+6. Parallel workers and advanced undo are backlog. No detached runtime or Claude lead.
 
 The [release gates](../delivery-roadmap.md) distinguish this release from backlog.
 
@@ -60,13 +61,13 @@ The [release gates](../delivery-roadmap.md) distinguish this release from backlo
 | P10 | Separate local worktrees/branches and automatic commits for accepted work | Must, full product |
 | P11 | Safe stopping and explicit continuation preserve progress/user changes; advanced undo needs its own reviewed contract | Must for safe continuation; advanced undo backlog |
 | P12 | Per-agent call allowances, available token/time reporting and explicit unknown usage | Must |
-| P13 | Independent execution survives chat close; reconnect exposes saved state | Backlog; first release must document stop/disconnect limits |
+| P13 | Automatic execution after chat closes | Removed 2026-11-19; retain saved state for explicit continuation and document stop/disconnect limits |
 | P14 | Requirement changes update the plan and need reapproval before affected work proceeds | Must |
 | P15 | Completion checks the integrated project; required blocked/unverified work remains incomplete | Must |
 | P16 | Handoff contains code, setup/run instructions, checks, usage and unfinished work | Must |
 | P17 | Accepted changes stay on project branch until merge approval/preapproval; publishing is optional and scoped | Must |
 | P18 | Setup checks, a sample project and separately verified Windows/Linux operation | Must |
-| P19 | Claude Code can replace Codex later; permission-dependent fallback preserves run context | Later |
+| P19 | Claude Code as an alternative runtime lead and conditional fallback | Removed 2026-11-19; retain ID for historical traceability |
 | P20 | Maintain installation, usage and troubleshooting docs in the repository; dedicated site optional | Must for Markdown; website backlog |
 | P21 | Install and run the published package/MCP server without a source checkout or local development tooling | Must, package/MCP release |
 | P22 | MCP exposes approved planning/build/review/decision/progress/recovery/report controls through the same core as the CLI | Must, package/MCP release; not supplied by investigation bootstrap alone |

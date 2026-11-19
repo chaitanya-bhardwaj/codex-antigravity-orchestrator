@@ -3,6 +3,38 @@
 Status: design research, 2026-11-15. No model account invoked. Local source is based
 on implementation commit 3d13c54. Native runtime proof is not provided by this document.
 
+## T031 installation inspection checkpoint, 2026-11-19
+
+Native Windows inspection of installed Antigravity 1.5.9 used only --version and
+--help with a private temporary working directory/home, filtered environment,
+bounded output/deadlines and native stopped-process evidence. Both completed.
+The required --agent, --disable-slash-commands, --effort, --json-schema, --model,
+--output-format, --print, --print-timeout and --settings options were observed.
+No prompt, login, configuration change or model request was attempted.
+
+The repeatable setup command is `python -B -m duet.builds.diagnostics` with agy on
+PATH. It reports option presence, executable identity digest and explicit blockers.
+Exit 3 means capability remains unavailable, including when all options are present.
+It reads no account configuration in Duet; it trusts the installed executable's
+help behavior. Temporary home/env separation is not filesystem/network isolation.
+It cannot mint CapabilityProof or enable the registry. T031 remains incomplete.
+
+Official [headless documentation](https://antigravity.google/docs/cli/headless/)
+describes single-prompt output, structured replies and init-event tool inventories.
+[Custom agents](https://antigravity.google/docs/subagents/) document explicit tool
+lists, a candidate approach for the tool-free profile. Neither is native proof of
+the selected primary agent's effective tool set or disabled descendants.
+[Customization discovery](https://antigravity.google/docs/customization-discovery/)
+and [settings](https://antigravity.google/docs/settings?tab=cli) also document global
+hooks/plugins/MCP configuration; hooks are separate from settings.json. A settings
+override alone therefore does not demonstrate that executable customizations are off.
+
+Remaining evidence: effective zero-tools/subagents, customization isolation and a
+proven credential-free inference route. No provider route is inferred from missing
+help flags. Do not send a prompt through the user's account to fill these gaps
+without separately approved scope/model/effort/budget. This is unresolved capability,
+not evidence the project is impossible and not permission to weaken the contract.
+
 ## R1: Separate real orchestration from fixture dispatch
 
 **Decision**: Add BuildService and a strict schema-4 build namespace. Preserve the

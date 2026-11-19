@@ -4,6 +4,14 @@ Recorded 2026-11-11; release scope revised 2026-11-15.
 This is the planning input for Spec Kit, not a finalized specification or a claim
 that the planned features have been implemented.
 
+## Removed features (2026-11-19)
+
+Claude Code as an alternative lead and automatic continuation after the initiating
+chat closes are removed from product scope, not deferred backlog. Codex remains
+the lead; Antigravity remains the builder. No automatic lead fallback or detached
+run service is required. Safe stopping and explicit continuation from saved state
+remain required. Older diagrams/RFCs mentioning these features are historical.
+
 ## Current delivery target (2026-11-15)
 
 Deliver Duet as an installable package and local MCP server. No standalone app,
@@ -20,8 +28,9 @@ Use the existing Python package configuration; no JavaScript rewrite or npm
 requirement. Validate installation outside the checkout before registry publication.
 
 Prioritize a serial end-to-end workflow and the necessary accepted-base integration
-and whole-project checks. Earlier parallel-worker, detached-runtime, advanced undo
-and Claude-lead requirements remain recorded as backlog, not first-release gates.
+and whole-project checks. Earlier parallel-worker and advanced-undo requirements
+remain recorded as backlog, not first-release gates. Claude lead and detached
+continuation were subsequently removed on 2026-11-19.
 They are not implemented or silently removed. Continue independent eligible work
 serially when another task waits, without bypassing unresolved repository effects.
 The [roadmap](delivery-roadmap.md) defines the release gates and explicit limits.
@@ -38,7 +47,7 @@ Build a general-purpose local orchestrator that can build entire projects and
 investigate existing projects. It should be installable and usable by other people
 on their own repositories with their own agent accounts.
 
-The initial lead is Codex, with Claude Code as a later alternative. It plans, assigns tasks, reviews actual
+The lead is Codex. It plans, assigns tasks, reviews actual
 code and evidence, and determines whether agreed requirements are satisfied.
 Antigravity is the builder. It implements tasks, runs checks and addresses feedback.
 Duet manages state, execution and handoffs.
@@ -51,13 +60,13 @@ This is a goal to measure, not an established performance claim.
 - One orchestration core owns the durable build and review workflow.
 - After the investigation MCP bootstrap, prioritize a working project-building
   prototype, then complete expanded MCP access and installable distribution. No app.
-- An MCP server exposes that core to Codex initially, with Claude Code support later.
+- An MCP server exposes that core to the coding client; Codex is the runtime lead.
 - Delivery starts with a thin MCP wrapper over the existing investigation workflow,
   before implementing the project-building planning engine. Document 002 covers this
   bootstrap and precedes implementation of document 001. The bootstrap disconnect
   lifetime is tied to its MCP connection: stop owned work safely on disconnect.
-  Allow one investigation at a time initially. Independent execution and parallel
-  building remain later product milestones.
+  Allow one investigation at a time initially. Parallel building remains backlog;
+  automatic work after chat closure is removed.
 - Initial scope includes small complete projects and bounded features in existing
   repositories. Target Windows and Linux, verifying each platform independently.
 - Initial validated project examples are Python command-line tools and small web apps.
@@ -65,9 +74,9 @@ This is a goal to measure, not an established performance claim.
   separate approval of the resulting build plan and execution settings.
 - For a project without Git, offer local initialization after explaining and obtaining
   explicit setup confirmation. No GitHub repository is needed for local operation.
-- Detached execution is backlog, not a first-release promise.
-- In that later runtime, closing the chat leaves approved work running within its limits. Wait for input
-  when required, continuing independent tasks where possible. Users can reconnect.
+- Stop owned execution on normal disconnect; preserve state for explicit continuation.
+  Do not implement automatic continuation after chat closure or claim abrupt kills
+  guarantee cleanup. Independent tasks can proceed while a connected run awaits input.
 - Completion requires a final whole-project check against approved requirements.
   If required work remains blocked, report the project as incomplete, explain the
   blockers and preserve continuation state. Continue independent work meanwhile.
@@ -111,9 +120,8 @@ This is a goal to measure, not an established performance claim.
   Review only useful visuals against shipped behavior before release.
 - Setup uses a step-by-step checklist, clear explanations and a final summary of
   permissions, budgets and selected settings before execution.
-- If a configured alternative lead is available, all-approved mode may switch to
-  it automatically; basic mode asks first. Until Claude Code is implemented, the
-  first version cannot provide that alternative. Log changes and preserve state.
+- No alternative runtime lead or automatic lead switching is planned. If Codex is
+  unavailable, preserve progress and report the blocker.
 - Use separate Git worktrees and task branches within the same local repository.
   Automatically create local commits after accepted work. Explain automatic
   commits in setup. Commits provide accepted recovery points.

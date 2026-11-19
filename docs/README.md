@@ -1,12 +1,12 @@
 # Duet Documentation
 
 Duet is evolving from a local investigation coordinator into a project-building
-orchestrator. Codex leads initially; Antigravity builds. Claude Code is planned later.
+orchestrator. Codex leads; Antigravity builds. Claude lead support is removed from scope.
 
 Current delivery target: an installable package plus a working local MCP server.
 No standalone app/frontend. The first release prioritizes serial building, review,
 correction, local acceptance and necessary integration/completion checks. Parallel
-workers, detached execution and Claude lead remain backlog. See the
+workers remain backlog; Claude lead and automatic post-chat execution are removed. See the
 [release gates](delivery-roadmap.md); these are targets, not shipped capabilities.
 
 ## Read This First
@@ -19,8 +19,9 @@ workers, detached execution and Claude lead remain backlog. See the
 | Execution permissions, shared budgets and recovery | Implemented with deterministic fixtures; real building unavailable; see validation for current platform proof |
 | Task workspaces, candidates, recovery and cleanup | Separate working copies, exact unreviewed commits and evidence-based reconciliation; confirmed clean-copy teardown; no builder or acceptance |
 | Project editing, real review/acceptance, integration and expanded MCP | Required for the package/MCP release; unfinished |
-| Parallel builders and detached runtime | Backlog beyond the first usable release |
-| Claude Code as lead | Later planned capability |
+| Parallel builders | Backlog beyond the first usable release |
+| Claude lead and automatic post-chat execution | Removed from product scope |
+| Antigravity installation diagnostic | Version/help inspection available via python -m duet.builds.diagnostics; does not verify or enable live building |
 | Installable published package | Python distribution configured; registry publication and full build workflow unfinished |
 | Public documentation website | Optional backlog; repository Markdown is sufficient for release |
 
