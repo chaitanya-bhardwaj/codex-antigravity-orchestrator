@@ -40,6 +40,12 @@ Missing agy is a setup blocker; reopen a terminal if an installation changed PAT
 This is not the proposed build CLI/demo or a live capability probe. On native Windows
 agy 1.5.9, version/help succeeded; effective tool/customization controls remain unverified.
 
+A separately approved 2026-11-22 empty-input startup echoed a custom agent and
+reported 60 catalog entries despite tools: []. This does not establish the actual
+model tool set; the zero-tools profile remains unverified. See research.md. There is no automatic startup/model test in
+this diagnostic. The approval for that one startup invocation is consumed; do not
+repeat it as an ordinary offline installation check.
+
 ### Execution requirements
 
 Python >=3.11, supported native Git, a local disposable output parent and no model

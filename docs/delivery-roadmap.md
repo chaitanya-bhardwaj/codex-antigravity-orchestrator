@@ -11,6 +11,11 @@ Ship an installable Python distribution that exposes the same local orchestratio
 core through CLI and MCP. No standalone app, dashboard or frontend. Repository
 guides suffice; a docs website and visual redesign are not release gates.
 
+Next engineering checkpoint: prove one bounded coding task, then expose that
+journey through MCP and the installable package. Such a checkpoint may precede
+Gate C; it is not a declaration that all release gates passed or that whole-project
+integration requirements were removed.
+
 Keep the first working release serial. Parallel workers and advanced undo remain
 backlog. Claude lead and automatic continuation after chat closes were removed
 2026-11-19; do not implement a detached runtime. Safe stopping,

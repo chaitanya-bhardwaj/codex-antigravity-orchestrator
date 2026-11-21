@@ -1,9 +1,85 @@
 # Research: Build, Review and Correct a Task
 
-Status: design research, 2026-11-15. No model account invoked. Local source is based
-on implementation commit 3d13c54. Native runtime proof is not provided by this document.
+Status: original design research 2026-11-15; subsequent evidence dated below.
+The original source review used implementation commit 3d13c54 and no model account.
+The separately authorized 2026-11-22 startup observation is not live-build proof.
 
 ## T031 installation inspection checkpoint, 2026-11-19
+
+### Subsequent startup observation, 2026-11-22
+
+After separately scoped user approval, one native Windows agy 1.5.9 invocation ran
+with gemini-3.8-flash-high/high, empty streaming input, a 15-second deadline and a
+temporary custom agent declaring tools: [], mainAgent: true, subagent: false,
+mcpServers: [], skills: [], plugins: [], and commandExecutionPolicy: off. The
+temporary settings requested plan mode and strict permissions. No task prompt or
+project files were submitted. The initial automatic approval rejection occurred
+before execution; the approved single invocation then exited 0 with native stopped
+Job evidence and one init event. That one-invocation approval is consumed.
+
+The init event echoed the requested agent/model and strict permission mode, but
+also reported 60 tools. Matching agent text alone does not prove the custom file
+was loaded. No tool execution or task turn was observed. No provider usage totals
+were emitted, so zero billed usage is not independently established. Raw logs,
+process evidence, paths and conversation identity remain private.
+
+### Supported-controls investigation, 2026-11-22
+
+The official [CLI changelog](https://github.com/google-antigravity/antigravity-cli/blob/main/CHANGELOG.md)
+introduced `excludeDefaultComponents: true` in 1.2.1 to exclude default prompt
+sections and built-in tools. Our approved 1.5.9 startup did NOT include this flag
+or `inheritCustomizations: false`; it cannot rule out that stronger profile.
+A collaborator's [configuration guidance](https://github.com/google-antigravity/antigravity-cli/issues/1270)
+also identifies `inheritMcp`, `inheritCustomizations`, `rules`, `agents` and `hooks`
+as supported frontmatter keys. Empty MCP/skill/plugin lists alone do not establish
+complete isolation of inherited customizations.
+
+A maintainer's [text-only worker guidance](https://github.com/google-antigravity/antigravity-cli/issues/1080)
+says a selected custom agent with `tools: []` removes tool/subagent declarations.
+It also recommends an isolated home and two credit settings, `useG1Credits: false`
+and `userSettings.useAiCredits: false`, in separate configuration files. Our
+startup set only the first; its account spending behavior is not proven by that.
+Private HOME alone is not a credential or OS sandbox boundary.
+
+However, [issue 1015](https://github.com/google-antigravity/antigravity-cli/issues/1015)
+contains later reporter observations that contradict a blanket zero-tools claim:
+1.5.10 reportedly emits the same 60-name init catalog for different tool allowlists,
+while the model declarations are filtered but still include `manage_task`. Older
+reports compare empty and explicit allowlists with similar caveats. These are
+external reports on other versions/platforms, not native proof for our 1.5.9 binary.
+They mean `init.tools` cannot safely be assumed to be the effective model request.
+Neither a nonempty catalog nor matching `init.agent` alone settles actual controls.
+An empty catalog would also be insufficient to establish routing/isolation.
+
+The inspected changelog through 1.5.14 does not identify a verified fix for this
+specific main-agent/effective-tool reporting problem. Its 1.5.13 custom-model
+`supportsToolCalls: false` fix concerns custom-model configuration, not proof for
+the selected subscription-backed model. No CLI update or account check was run
+as part of this follow-up research.
+
+**Gate outcome**: no supported zero-tools profile is independently verified yet;
+this is not proof that Antigravity cannot support the project. T031 remains open.
+Do not implement a runtime gate equating init catalog names with actual model
+capabilities. The initial unused startup-parser draft was kept private rather than
+shipping a misleading or disconnected safety check. No application code changed.
+
+**Next evidence required**: establish a supported, credential-free method to
+observe the final model request after custom-agent resolution. Test an isolated
+profile using `tools: []`, `excludeDefaultComponents: true`,
+`inheritCustomizations: false`, `inheritMcp: false`, explicit empty customization
+lists and command execution off, with a one-tool positive control and a missing-agent
+negative control. Capture actual declarations, selected model/effort and schema;
+verify customization isolation, routing, budgets and descendant cleanup separately.
+Do not expose real credentials to an unverified endpoint. An init-only rerun or
+model self-report cannot substitute for these checks. If no such method exists,
+review the builder boundary explicitly before expanding dependent infrastructure.
+
+The user requested continued supported-controls research and no further account
+checks without approval. The single approved startup allowance is consumed. No
+switch to SDK/API billing, substitute model/builder, weaker tool policy, installation
+or external issue publication is authorized by these findings.
+
+### Earlier version/help evidence
 
 Native Windows inspection of installed Antigravity 1.5.9 used only --version and
 --help with a private temporary working directory/home, filtered environment,

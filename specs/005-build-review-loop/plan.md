@@ -7,6 +7,13 @@ advanced lifecycle controls and live adapters are unfinished. Release scope amen
 research precedes further dependent infrastructure; see the
 [current release gates](../../docs/delivery-roadmap.md).
 
+Native startup checkpoint, 2026-11-22: Antigravity 1.5.9 echoed the selected
+agent/model but reported 60 init catalog entries. Follow-up research found a
+supported excludeDefaultComponents flag omitted from that check and external
+reports of catalog/effective-schema differences. No zero-tools profile is proven;
+no real adapter is enabled. See research.md before designing any runtime guard.
+T031 remains incomplete; no further account check is approved.
+
 ## Summary
 
 Add a serial BuildService beside the existing services. Antigravity and Codex run

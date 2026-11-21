@@ -4,6 +4,16 @@ Recorded 2026-11-11; release scope revised 2026-11-15.
 This is the planning input for Spec Kit, not a finalized specification or a claim
 that the planned features have been implemented.
 
+## Next engineering checkpoint (2026-11-22)
+
+Prove one bounded coding task before attempting whole-project orchestration:
+approved scope -> Antigravity implementation -> checks -> Codex review/correction
+-> exact accepted local result, then expose that journey through MCP and the package.
+This is an intermediate implementation checkpoint, not removal of release integration
+requirements or evidence of automatic entire-project completion. No app, parallel
+workers, alternative lead or post-chat execution is added. The builder capability
+gate precedes dependent implementation; live checks need separately scoped approval.
+
 ## Removed features (2026-11-19)
 
 Claude Code as an alternative lead and automatic continuation after the initiating

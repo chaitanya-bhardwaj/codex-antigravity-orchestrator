@@ -15,6 +15,12 @@ Keep existing safety contracts and task IDs; do not silently widen tools/roles.
 tested; native Windows agy 1.5.9 exposes the inspected options. Effective restrictions
 and credential-free inference routing remain unverified. T031 is not checked off;
 this diagnostic performs no inference and enables no builder capability.
+**T031 startup checkpoint (2026-11-22)**: One separately approved empty-input
+startup echoed the requested agent/strict mode and reported 60 catalog entries.
+Native process stopped; no task prompt was submitted. Follow-up research found
+additional supported controls and reports that init catalog and actual declarations
+can differ. No runtime guard/adapter is shipped from this observation. T031 stays
+open; see research.md for evidence needed. No further account check is approved.
 **Organization**: Setup, shared foundation, independently testable user stories,
 then native/distribution/live proof. All paths below are repository-relative.
 
